@@ -996,6 +996,9 @@ bool	FF_Shake::Set(SWord mx,SWord mz,SWord fx,SWord fz,bool rnd)
 	return true;
 }
 
+#if defined(MA_LINUX)
+extern "C" void ma_pad_effect(int mag, int freq, const char* why);
+#endif
 bool	FF_Shake::SetX(SWord mx,SWord fx,bool rnd)
 {
 //DEADCODE RDH 23/05/99 	long qMX = mx;
@@ -1010,6 +1013,9 @@ bool	FF_Shake::SetX(SWord mx,SWord fx,bool rnd)
 	FX=fx;
 	randomX==rnd;
 	triggerX=true;
+#if defined(MA_LINUX)
+	ma_pad_effect((int)mx, (int)fx, "shake-x");
+#endif
 	return true;
 }
 
@@ -1027,6 +1033,9 @@ bool	FF_Shake::SetZ(SWord mz,SWord fz,bool rnd)
 	FZ=fz;
 	randomZ==rnd;
 	triggerZ=true;
+#if defined(MA_LINUX)
+	ma_pad_effect((int)mz, (int)fz, "shake-z");
+#endif
 	return true;
 }
 

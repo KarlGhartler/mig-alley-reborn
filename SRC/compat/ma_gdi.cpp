@@ -295,6 +295,10 @@ struct MaDC {
 /* the one screen canvas */
 static u32* g_canvas = 0;
 static int  g_cw = 0, g_ch = 0;
+/* The front-end resolution chosen at startup (often 640x480). A later 800x600
+   blit used to grow the buffer, so the 640 screen sat in the top-left and the
+   present scaled the empty margin with it. */
+static int  g_frontW = 0, g_frontH = 0;
 static MaDC g_screenDC;
 static int  g_screenInit = 0;
 
@@ -324,6 +328,10 @@ static int canvas_may_grow(int dx, int dy) {
 
 static void ensure_canvas(int w, int h) {
 	screen_init();
+	if (g_frontW > 0 && g_frontH > 0 && !getenv("MA_CANVAS_GROW_ANY")) {
+		if (w > g_frontW) w = g_frontW;
+		if (h > g_frontH) h = g_frontH;
+	}
 	if (w <= g_cw && h <= g_ch && g_canvas) return;
 	int nw = w > g_cw ? w : g_cw, nh = h > g_ch ? h : g_ch;
 	u32* nc = (u32*)calloc((size_t)nw * nh, 4);
@@ -385,7 +393,9 @@ void ma_gdi_set_screen_size(int w, int h)
 	static int on = -1;
 	if (on < 0) on = getenv("MA_CANVAS_ARTSIZE") ? 0 : 1;   /* S127: ON by default */
 	if (!on) return;
+	g_frontW = w; g_frontH = h;
 	ensure_canvas(w, h);
+	fprintf(stderr, "[canvas] front-end size %dx%d\n", g_frontW, g_frontH);
 	if (getenv("MA_TRACE_CANVAS"))
 		fprintf(stderr, "[canvas] established at display resolution %dx%d (now %dx%d)\n",
 		        w, h, g_cw, g_ch);
@@ -1154,7 +1164,20 @@ static void present_trace(void)
 void ma_gdi_present_screen(void) {
 	if (g_canvas && g_cw > 0 && g_ch > 0) {
 		present_trace();
-		ma_gl_blit_bgra(g_canvas, g_cw, g_ch);
+		int w = g_cw, h = g_ch;
+		const void* px = g_canvas;
+		static u32* pack = 0; static int packN = 0;
+		if (g_frontW > 0 && g_frontH > 0 && g_frontW <= g_cw && g_frontH <= g_ch &&
+		    (g_frontW < g_cw || g_frontH < g_ch)) {
+			w = g_frontW; h = g_frontH;
+			if (packN < w * h) { free(pack); pack = (u32*)malloc((size_t)w * h * 4); packN = w * h; }
+			if (pack) {
+				for (int y = 0; y < h; y++)
+					memcpy(pack + (size_t)y * w, g_canvas + (size_t)y * g_cw, (size_t)w * 4);
+				px = pack;
+			}
+		}
+		ma_gl_blit_bgra(px, w, h);
 	}
 }
 
@@ -1167,7 +1190,13 @@ void ma_gdi_clear_screen(void) {
 }
 
 /* expose the screen canvas (for the frame-dump path / debugging) */
-const void* ma_gdi_canvas(int* w, int* h) { if (w) *w = g_cw; if (h) *h = g_ch; return g_canvas; }
+const void* ma_gdi_canvas(int* w, int* h) {
+	int rw = g_cw, rh = g_ch;
+	if (g_frontW > 0 && g_frontH > 0 && g_frontW <= g_cw && g_frontH <= g_ch) {
+		rw = g_frontW; rh = g_frontH;
+	}
+	if (w) *w = rw; if (h) *h = rh; return g_canvas;
+}
 
 /* S58 (MA_SHOT): one-shot canvas dump to a named P6 PPM -- the GL-free capture path
  * (BoB BOB_SHOT / bob_gdi_dump_to recipe). Reads the BGRA screen canvas directly, so it

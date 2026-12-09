@@ -77,6 +77,9 @@ These still work, and they override the current directory:
 | `MA_TRACE_VIEWPORT=1` | Log the 3D viewport and, on the software present, the surface, drawable, and fitted rectangle. |
 | `MA_TRACE_PRESENT=1` | Log the canvas fit actually used: canvas size, fitted rectangle, window, drawable. |
 | `MA_TRACE_UI=1` | Log the menu layout choice and the mouse mapping through that same fit. |
+| `MA_TRACE_LINES=1` | Log 3D lines that are cut at the near plane or still reach the frame edge. |
+| `MA_TRACE_PAD=1` | Log the game controller, its axis map, and each rumble call. |
+| `MA_INPUT` | Path of the pad binding file. Unset reads `ma_input.cfg` from the game directory. Lines: `deadzone=0.12`, `roll=leftx`, `pitch=lefty`, `rudder=rightx`, `throttle=righttrigger`, `brake=lefttrigger`, `button 0=a`. A leading `-` on an axis inverts it. |
 | `MA_TRACE_TEXFAIL=1` | One line per interval: texture resolves, draws, creates, and live handle count. |
 | `MA_TRACE_3D=1` | Log display init, the present gate, and whether the back surface was wired. |
 | `MA_TRACE_PROJ=1` | Log the Hor+ frame aspect and tangents. |

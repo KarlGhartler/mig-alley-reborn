@@ -3989,6 +3989,42 @@ void direct_3d::AddPlainLine(DirectD* pDirectD,LPLINETYPE lpLineType)
 	if (orClip!=CF3D_NULL && GenericLineClip(startVert,endVert)<0)
 		return; //ABORT NOW!!
 
+#if defined(MA_LINUX)
+	/* Cut the segment at the near plane before the perspective divide. A
+	   non-positive z, divided then clamped by CLIP_XVAL, lands on the frame
+	   edge and the line streaks out from the other end (a trail point that
+	   has passed the camera, or a thin edge that didn't carry the near flag). */
+	{
+		const double nearZ = (viewdata.D > 0.0) ? (double)viewdata.D : 1.0;
+		const int sB = startVert.sz < nearZ;
+		const int eB = endVert.sz < nearZ;
+		const double bx0=startVert.sx, by0=startVert.sy, bz0=startVert.sz;
+		const double bx1=endVert.sx, by1=endVert.sy, bz1=endVert.sz;
+		const char* act = 0;
+		if (sB && eB) act = "reject both behind near";
+		else if (sB || eB) {
+			const double denom = (double)endVert.sz - (double)startVert.sz;
+			if (denom > -1e-6 && denom < 1e-6) act = "reject degenerate";
+			else {
+				const double frac = (nearZ - (double)startVert.sz) / denom;
+				const double cx = (double)startVert.sx + frac * ((double)endVert.sx - (double)startVert.sx);
+				const double cy = (double)startVert.sy + frac * ((double)endVert.sy - (double)startVert.sy);
+				if (sB) { startVert.sx=(Float)cx; startVert.sy=(Float)cy; startVert.sz=(Float)nearZ; }
+				else    { endVert.sx=(Float)cx; endVert.sy=(Float)cy; endVert.sz=(Float)nearZ; }
+				act = "near-clip";
+			}
+		}
+		if (getenv("MA_TRACE_LINES") && act) {
+			static int n = 0;
+			if (n++ < 24)
+				fprintf(stderr, "[lines] %s flags %04x/%04x body (%.1f,%.1f,%.1f)-(%.1f,%.1f,%.1f) -> %s\n",
+				        "AddPlainLine", (unsigned)startVert.clipFlags, (unsigned)endVert.clipFlags,
+				        bx0, by0, bz0, bx1, by1, bz1, act);
+		}
+		if (act && act[0]=='r') return;
+	}
+#endif
+
 	*ptlvert++=startVert;
 	*ptlvert=endVert;
 
@@ -4012,6 +4048,22 @@ void direct_3d::AddPlainLine(DirectD* pDirectD,LPLINETYPE lpLineType)
 		ptlvert->sz=MAKE_SZ(ptlvert->sz);
 		ptlvert++;
 	}
+#if defined(MA_LINUX)
+	if (getenv("MA_TRACE_LINES")) {
+		static int n = 0;
+		const double ax = ptlvstart[0].sx, ay = ptlvstart[0].sy;
+		const double bx = ptlvstart[1].sx, by = ptlvstart[1].sy;
+		const double span = (ax-bx)*(ax-bx) + (ay-by)*(ay-by);
+		/* A line that still reaches the frame from well inside is the streak. */
+		const int edge = (ax <= viewdata.clipLft+1 || ax >= viewdata.clipRgt-1 ||
+		                  ay <= viewdata.clipTop+1 || ay >= viewdata.clipBot-1 ||
+		                  bx <= viewdata.clipLft+1 || bx >= viewdata.clipRgt-1 ||
+		                  by <= viewdata.clipTop+1 || by >= viewdata.clipBot-1);
+		if (edge && span > 200.0*200.0 && n++ < 24)
+			fprintf(stderr, "[lines] projected (%.0f,%.0f)-(%.0f,%.0f) flags %04x/%04x hits frame edge\n",
+			        ax, ay, bx, by, (unsigned)startVert.clipFlags, (unsigned)endVert.clipFlags);
+	}
+#endif
 
 	OP_LINE_LIST(1,pinst);
 	LPD3DLINE pD3DLine=(LPD3DLINE)pinst;
@@ -6058,7 +6110,7 @@ SWord direct_3d::GenericLineClip(R3DTLVERTEX& startVert,R3DTLVERTEX& endVert)
 	else if (endVert.clipFlags&CF3D_BEHINDNEARZ)
 	{
 		RClipToFront(&startVert,&endVert,&tempVert);
-		endVert=startVert;
+		endVert=tempVert;
 		if ((startVert.clipFlags|endVert.clipFlags)==CF3D_NULL)
 			return 0;
 	}
