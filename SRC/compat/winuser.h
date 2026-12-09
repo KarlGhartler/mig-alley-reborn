@@ -831,8 +831,10 @@ static inline int GetWindowTextA(HWND hWnd, LPSTR lpString, int nMaxCount) {
     return 0;
 }
 
+extern "C" void ma_set_window_title(const char* s);
 static inline BOOL SetWindowTextA(HWND hWnd, LPCSTR lpString) {
-    (void)hWnd; (void)lpString;
+    (void)hWnd;
+    if (lpString && lpString[0]) ma_set_window_title(lpString);
     return TRUE;
 }
 

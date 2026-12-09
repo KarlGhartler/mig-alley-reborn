@@ -83,6 +83,56 @@ extern const GUID IID_IDirect3DHALDevice;
 
 /* ============================ SDL window/context ========================== */
 static SDL_Window*  g_win = NULL;
+
+/* Borderless desktop is the default. window=windowed (or MA_WINDOW=windowed)
+   follows the game's own mode, unless width and height are also set. */
+static int ma_window_borderless(void)
+{
+	const char* w = getenv("MA_WINDOW");
+	if (w && w[0] && (!strcmp(w, "windowed") || !strcmp(w, "window"))) return 0;
+	return 1;
+}
+static int ma_window_locked(void)
+{
+	if (ma_window_borderless()) return 1;
+	const char* ww = getenv("MA_WIDTH");
+	const char* hh = getenv("MA_HEIGHT");
+	return (ww && ww[0] && hh && hh[0] && atoi(ww) > 0 && atoi(hh) > 0) ? 1 : 0;
+}
+extern "C" void ma_set_window_title(const char* s)
+{
+	if (!g_win) return;
+	char buf[320];
+#if defined(_WIN32)
+	const char* tag = " (Windows native port)";
+#else
+	const char* tag = " (Linux native port)";
+#endif
+	const char* use = (s && s[0]) ? s : "Mig Alley";
+	if (strstr(use, "native port")) {
+		SDL_SetWindowTitle(g_win, use);
+		return;
+	}
+	snprintf(buf, sizeof buf, "%s%s", use, tag);
+	SDL_SetWindowTitle(g_win, buf);
+}
+/* Fit a canvas into the window without stretching. Wider window -> pillarbox. */
+static void ma_fit_canvas(int cw, int ch, int ww, int wh, int* x, int* y, int* w, int* h)
+{
+	if (cw <= 0 || ch <= 0 || ww <= 0 || wh <= 0) {
+		*x = 0; *y = 0; *w = ww > 0 ? ww : 1; *h = wh > 0 ? wh : 1; return;
+	}
+	double ca = (double)cw / (double)ch;
+	double wa = (double)ww / (double)wh;
+	if (ca > wa * 0.985 && ca < wa * 1.015) {
+		*x = 0; *y = 0; *w = ww; *h = wh; return;
+	}
+	double s = ((double)ww / cw < (double)wh / ch) ? (double)ww / cw : (double)wh / ch;
+	*w = (int)(cw * s + 0.5); if (*w < 1) *w = 1;
+	*h = (int)(ch * s + 0.5); if (*h < 1) *h = 1;
+	*x = (ww - *w) / 2;
+	*y = (wh - *h) / 2;
+}
 static SDL_GLContext g_ctx = NULL;
 
 /* --- GL context thread handoff ------------------------------------------------
@@ -255,6 +305,16 @@ static void ensure_window(int w, int h)
 			return;
 		}
 		if (getenv("MA_OLD_RESIZE") && g_scrW==lastW && g_scrH==lastH) return;
+		/* A locked window (borderless desktop, or an explicit width/height) does not
+		   follow the game's 640x480 / 800x600 mode changes. The 2D canvas is fitted
+		   into the window; the 3D view uses the window's real size. */
+		if (ma_window_locked()) {
+			if (getenv("MA_TRACE_RES") && (lastW != g_scrW || lastH != g_scrH))
+				fprintf(stderr, "[res] game mode %dx%d; window stays %s\n",
+				        g_scrW, g_scrH, ma_window_borderless() ? "borderless desktop" : "the configured size");
+			lastW = g_scrW; lastH = g_scrH;
+			return;
+		}
 		lastW=g_scrW; lastH=g_scrH;
 		if (getenv("MA_TRACE_RES")) fprintf(stderr,"[res] ensure_window -> resize to %dx%d\n", g_scrW, g_scrH);
 		SDL_SetWindowSize(g_win, g_scrW, g_scrH);
@@ -344,7 +404,7 @@ static void ensure_window(int w, int h)
 			             SDL_GetDisplayUsableBounds(_disp, &_b) == 0);
 			if (_gotu || SDL_GetDisplayBounds(_disp, &_b) == 0) {
 				int _cw = g_scrW, _ch = g_scrH;
-				if (_gotu) {
+				if (_gotu && !ma_window_locked()) {
 					if (_cw > _b.w) _cw = _b.w;
 					if (_ch > _b.h) _ch = _b.h;
 					if (_cw != g_scrW || _ch != g_scrH) {
@@ -364,9 +424,33 @@ static void ensure_window(int w, int h)
 			}
 		}
 	}
-	g_win = SDL_CreateWindow("Mig Alley (Linux native port)",
+	int _winW = g_scrW, _winH = g_scrH;
+	Uint32 _wflags = SDL_WINDOW_OPENGL | SDL_WINDOW_SHOWN;
+#if defined(_WIN32)
+	const char* _title = "Mig Alley (Windows native port)";
+#else
+	const char* _title = "Mig Alley (Linux native port)";
+#endif
+	if (ma_window_borderless()) {
+		_wflags |= SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_BORDERLESS;
+		SDL_DisplayMode _dm;
+		int _bd = 0;
+		const char* _bs = getenv("MA_WINDOW_DISPLAY");
+		if (_bs && *_bs) _bd = atoi(_bs);
+		if (_bd < 0 || _bd >= SDL_GetNumVideoDisplays()) _bd = 0;
+		if (SDL_GetDesktopDisplayMode(_bd, &_dm) == 0 && _dm.w > 0 && _dm.h > 0) {
+			_winW = _dm.w; _winH = _dm.h;
+		}
+		fprintf(stderr, "[vid] borderless desktop %dx%d (game mode stays %dx%d until the front end picks one)\n",
+		        _winW, _winH, g_scrW, g_scrH);
+	} else if (ma_window_locked()) {
+		_winW = atoi(getenv("MA_WIDTH"));
+		_winH = atoi(getenv("MA_HEIGHT"));
+		fprintf(stderr, "[vid] windowed %dx%d from config (game mode %dx%d)\n", _winW, _winH, g_scrW, g_scrH);
+	}
+	g_win = SDL_CreateWindow(_title,
 		_wx, _wy,
-		g_scrW, g_scrH, SDL_WINDOW_OPENGL | SDL_WINDOW_SHOWN);
+		_winW, _winH, _wflags);
 	if (!g_win) { createFailed = 1; fprintf(stderr, "[vid] SDL_CreateWindow failed (won't retry): %s\n", SDL_GetError()); return; }
 	g_ctx = SDL_GL_CreateContext(g_win);
 	if (!g_ctx) { fprintf(stderr, "[vid] SDL_GL_CreateContext failed: %s\n", SDL_GetError()); return; }
@@ -1302,17 +1386,26 @@ static void present_rect_win(int* w, int* h) {
 static void win_to_canvas(int mx, int my, int* cx, int* cy) {
 	int cw = 0, ch = 0; ma_gdi_canvas(&cw, &ch);
 	int pw = 0, ph = 0; present_rect_win(&pw, &ph);
-	if (pw > 0 && ph > 0 && cw > 0 && ch > 0) {
-		*cx = (int)((long long)mx * cw / pw);
-		*cy = (int)((long long)my * ch / ph);
+	int fx, fy, fw, fh;
+	ma_fit_canvas(cw, ch, pw, ph, &fx, &fy, &fw, &fh);
+	if (fw > 0 && fh > 0 && cw > 0 && ch > 0) {
+		int lx = mx - fx, ly = my - fy;
+		if (lx < 0) lx = 0;
+		if (ly < 0) ly = 0;
+		if (lx >= fw) lx = fw - 1;
+		if (ly >= fh) ly = fh - 1;
+		*cx = (int)((long long)lx * cw / fw);
+		*cy = (int)((long long)ly * ch / fh);
 	} else { *cx = mx; *cy = my; }
 }
 static void canvas_to_win(int cx, int cy, int* mx, int* my) {
 	int cw = 0, ch = 0; ma_gdi_canvas(&cw, &ch);
 	int pw = 0, ph = 0; present_rect_win(&pw, &ph);
-	if (pw > 0 && ph > 0 && cw > 0 && ch > 0) {
-		*mx = (int)((long long)cx * pw / cw);
-		*my = (int)((long long)cy * ph / ch);
+	int fx, fy, fw, fh;
+	ma_fit_canvas(cw, ch, pw, ph, &fx, &fy, &fw, &fh);
+	if (fw > 0 && fh > 0 && cw > 0 && ch > 0) {
+		*mx = fx + (int)((long long)cx * fw / cw);
+		*my = fy + (int)((long long)cy * fh / ch);
 	} else { *mx = cx; *my = cy; }
 }
 
@@ -1768,7 +1861,22 @@ static void present_surface(GLSurface7* s)
 	glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
 
-	glViewport(0,0,g_scrW,g_scrH);
+	{
+		int ww = g_scrW, wh = g_scrH, dw = ww, dh = wh;
+		if (g_win) {
+			SDL_GetWindowSize(g_win, &ww, &wh);
+			SDL_GL_GetDrawableSize(g_win, &dw, &dh);
+		}
+		int fx, fy, fw, fh;
+		ma_fit_canvas(s->w, s->h, ww > 0 ? ww : s->w, wh > 0 ? wh : s->h, &fx, &fy, &fw, &fh);
+		if (ww > 0 && dw > 0) { fx = fx * dw / ww; fy = fy * dh / wh; fw = fw * dw / ww; fh = fh * dh / wh; }
+		glViewport(0, 0, dw > 0 ? dw : fw, dh > 0 ? dh : fh);
+		glClearColor(0.f, 0.f, 0.f, 1.f);
+		glClear(GL_COLOR_BUFFER_BIT);
+		int gy = (dh > 0 ? dh : fh) - fy - fh;
+		if (gy < 0) gy = 0;
+		glViewport(fx, gy, fw, fh);
+	}
 	glMatrixMode(GL_PROJECTION); glLoadIdentity(); glOrtho(0,1,0,1,-1,1);
 	glMatrixMode(GL_MODELVIEW);  glLoadIdentity();
 	glDisable(GL_DEPTH_TEST);
@@ -1852,7 +1960,19 @@ extern "C" void ma_gl_blit_bgra(const void* px, int w, int h) {
 			SDL_GL_GetDrawableSize(g_win, &_dw, &_dh);
 			if (_dw > 0 && _dh > 0) { _vw = _dw; _vh = _dh; }
 		}
+		int _ww = _vw, _wh = _vh;
+		if (g_win) SDL_GetWindowSize(g_win, &_ww, &_wh);
+		int _fx, _fy, _fw, _fh;
+		ma_fit_canvas(w, h, _ww > 0 ? _ww : w, _wh > 0 ? _wh : h, &_fx, &_fy, &_fw, &_fh);
+		if (_ww > 0 && _vw > 0) {
+			_fx = _fx * _vw / _ww; _fy = _fy * _vh / _wh;
+			_fw = _fw * _vw / _ww; _fh = _fh * _vh / _wh;
+		}
 		glViewport(0, 0, _vw, _vh);
+		glClearColor(0.f, 0.f, 0.f, 1.f);
+		glClear(GL_COLOR_BUFFER_BIT);
+		int _gy = _vh - _fy - _fh; if (_gy < 0) _gy = 0;
+		glViewport(_fx, _gy, _fw > 0 ? _fw : 1, _fh > 0 ? _fh : 1);
 	}
 	glMatrixMode(GL_PROJECTION); glLoadIdentity(); glOrtho(0,1,0,1,-1,1);
 	glMatrixMode(GL_MODELVIEW);  glLoadIdentity();

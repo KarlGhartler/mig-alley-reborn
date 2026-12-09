@@ -86,6 +86,7 @@ questions about this file may be asked at http://www.simhq.com/
 #include	"3DDefs.h"
 #include	"3dcode.h"
 #include	<stdio.h>
+#include	"ma_horplus.h"
 #include	"mymath.h"
 #include	"hdata.h"											//PD 26Nov97
 #include	"hardpasm.h"
@@ -3556,8 +3557,15 @@ void direct_3d::SetViewParams(ANGLES fov,Window* w,DirectDP lpdirectd)
 
 	fov=Angles(UWord(fov)>>1);
 	fpTan(fov,FoV);
+	/* Same Hor+ as matrix::SetViewParams: lock the vertical tangent on a wide frame. */
+	{
+		double fov_h = (double)FoV, vert = 0;
+		double hw = (double)window_height / (double)(window_width > 0 ? window_width : 1);
+		ma_horplus(fov_h, hw, &fov_h, &vert);
+		FoV = (Float)fov_h;
+		aspectRatio = (Float)vert;
+	}
 	rFoV=1./FoV;
-	aspectRatio=FoV*(window_height/window_width);
 	recipAspectRatio=1./aspectRatio;
 
 	//origin is in the center of this window

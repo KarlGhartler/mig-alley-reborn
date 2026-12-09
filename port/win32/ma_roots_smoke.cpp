@@ -17,6 +17,7 @@ static int ma_mkdir(const char* p) { return mkdir(p, 0755); }
 #endif
 
 #include "ma_roots.h"
+#include "ma_horplus.h"
 
 static int g_fail;
 
@@ -69,6 +70,18 @@ static void test_slot(void)
 	expect(ma_place_dir(buf, MA_FILENAMEINDEX, "C:\\MIG\\") >= 0, "a short retail root still fits");
 }
 
+static void test_horplus(void)
+{
+	double fh, vt;
+	ma_horplus(0.414213562, 0.75, &fh, &vt);
+	expect(fh > 0.41 && fh < 0.42, "4:3 horizontal tangent is unchanged");
+	expect(vt > 0.31 && vt < 0.32, "4:3 vertical tangent is 0.75 of the horizontal");
+	double wide_h, wide_v;
+	ma_horplus(0.414213562, 1080.0 / 2560.0, &wide_h, &wide_v);
+	expect(wide_v > 0.31 && wide_v < 0.32, "2560x1080 keeps the 4:3 vertical tangent");
+	expect(wide_h > fh * 1.7 && wide_h < fh * 1.85, "2560x1080 widens the horizontal tangent");
+}
+
 static void test_open_spaces(void)
 {
 	char got[16];
@@ -102,6 +115,7 @@ int main(void)
 {
 	test_parser();
 	test_slot();
+	test_horplus();
 	test_open_spaces();
 	if (g_fail) {
 		fprintf(stderr, "%d failure(s)\n", g_fail);

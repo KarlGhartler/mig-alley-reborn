@@ -76,6 +76,32 @@ you set them. Startup writes the preset and every resolved switch to
 stderr. `MA_FLIGHTLOG=1` writes one CSV row per tick and does nothing
 when unset.
 
+## Window
+
+The window is borderless and the size of the desktop, so a 2560x1080
+144 Hz panel stays at that size and that refresh. The 3D view uses the
+whole frame. Vertical field of view stays the original 4:3 value and
+the extra width is extra view to the sides, so a 21:9 picture is not a
+stretched 4:3 picture. Menus are drawn in their 4:3 layout and centred,
+with black bars on the sides when the desktop is wider.
+
+`window=windowed` in `ma.cfg`, or `MA_WINDOW=windowed`, follows the
+game's own mode instead (the 800x600 front end). Add `width` and
+`height` to pin that window:
+
+```
+window=windowed
+width=1280
+height=960
+```
+
+`MA_WINDOW`, `MA_WIDTH`, and `MA_HEIGHT` win over the file. `MA_NO_HORPLUS=1`
+keeps the old projection, which locks the horizontal angle and changes
+the vertical one. The window title says Windows. Error logs are
+`MIG_ALLEY_LAST_ERROR.LOG` in the game directory, not at the root of the
+drive. A BDG install has `MIG.HLP` and not `migall.hlp`, `migpanes.hlp`,
+or `migtabs.hlp`; those misses are logged once and do not stop the game.
+
 ## Build
 
 The supported compiler is MinGW-w64, i686, POSIX threads, with CMake,

@@ -182,4 +182,71 @@ extern "C" void ma_apply_preset(void)
 	}
 	fflush(stderr);
 }
+
+/* Display lines in the same ma.cfg. An already-set MA_WINDOW / MA_WIDTH /
+   MA_HEIGHT wins, the same way an MA_* switch wins over a preset. */
+static int read_file_key(const char* path, const char* key, char* out, size_t outsz)
+{
+	FILE* f = fopen(path, "rb");
+	if (!f) return 0;
+	char line[256];
+	int found = 0;
+	size_t klen = strlen(key);
+	while (fgets(line, sizeof line, f)) {
+		char* p = line;
+		while (*p == ' ' || *p == '\t') p++;
+		if (*p == '#' || *p == ';' || *p == '\n' || *p == '\r' || !*p) continue;
+		if (strncmp(p, key, klen) != 0) continue;
+		p += klen;
+		while (*p == ' ' || *p == '\t') p++;
+		if (*p != '=') continue;
+		p++;
+		while (*p == ' ' || *p == '\t') p++;
+		size_t n = 0;
+		while (p[n] && p[n] != '\n' && p[n] != '\r' && p[n] != ' ' && p[n] != '\t' && p[n] != '#') n++;
+		if (n == 0 || n + 1 > outsz) continue;
+		memcpy(out, p, n);
+		out[n] = 0;
+		found = 1;
+	}
+	fclose(f);
+	return found;
+}
+
+static void fill_window_key(const char* envname, const char* key)
+{
+	if (getenv(envname)) return;
+	char val[64];
+	val[0] = 0;
+	const char* cfg = getenv("MA_CONFIG");
+	char path[512];
+	int got = 0;
+	if (cfg && cfg[0]) got = read_file_key(cfg, key, val, sizeof val);
+	if (!got) {
+		const char* g = getenv("BOB_GAME_DIR");
+		if (g && g[0]) {
+			snprintf(path, sizeof path, "%s/ma.cfg", g);
+			got = read_file_key(path, key, val, sizeof val);
+		}
+	}
+	if (!got) got = read_file_key("ma.cfg", key, val, sizeof val);
+	if (got && val[0]) setenv(envname, val, 0);
+}
+
+extern "C" void ma_apply_window_cfg(void)
+{
+	fill_window_key("MA_WINDOW", "window");
+	fill_window_key("MA_WIDTH", "width");
+	fill_window_key("MA_HEIGHT", "height");
+	const char* w = getenv("MA_WINDOW");
+	int borderless = 1;
+	if (w && w[0] && (!strcmp(w, "windowed") || !strcmp(w, "window"))) borderless = 0;
+	fprintf(stderr, "[window] %s", borderless ? "borderless" : "windowed");
+	if (!borderless && getenv("MA_WIDTH") && getenv("MA_HEIGHT"))
+		fprintf(stderr, " %sx%s", getenv("MA_WIDTH"), getenv("MA_HEIGHT"));
+	else if (borderless)
+		fprintf(stderr, " (desktop)");
+	fprintf(stderr, "\n");
+	fflush(stderr);
+}
 #endif

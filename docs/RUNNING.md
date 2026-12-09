@@ -70,6 +70,9 @@ These still work, and they override the current directory:
 | `MA_FLIGHTLOG=1` | Write one CSV row per 20 ms sim tick. Off when unset. See `docs/PARITY.md`. |
 | `MA_FLIGHTLOG_PATH` | CSV path. Set this to a file outside the game install. |
 | `MA_TRACE_FOPEN=1` | Log file opens that fail: the path, errno, and whether the path was a directory. Off when unset. |
+| `MA_WINDOW=windowed` | Bordered window that follows the game's mode. Unset is borderless at the desktop size. `window=` in `ma.cfg` is the same. |
+| `MA_WIDTH`, `MA_HEIGHT` | Size of a windowed frame. `width=` and `height=` in `ma.cfg` are the same. |
+| `MA_NO_HORPLUS=1` | Keep the old projection. Unset holds vertical field of view and widens a 21:9 view. |
 
 Do not copy `wmig.exe` over `Mig.exe`. The resource loader opens `Mig.exe`
 by that name from the game directory.

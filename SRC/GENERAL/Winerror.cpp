@@ -130,10 +130,26 @@ Error::Error()
 
 //DeadCode DAW 19Dec96 	exitmsg="Program exitted normally";							//ARM 17Sep96
 }
-static char* errorfilename="\\MIG_ALLEY_LAST_ERROR.LOG";
-static char* buerrorfilename="\\MIG_ALLEY_LAST_ERROR_REPEAT.LOG";
+/* A leading backslash is the root of the current drive, so the log was
+   created as E:\MIG_ALLEY_LAST_ERROR.LOG. Keep it in the game directory. */
+static char errorfilename[512];
+static char buerrorfilename[512];
+static void ma_error_log_paths(void)
+{
+	const char* g = getenv("BOB_GAME_DIR");
+	const char* leaf = "MIG_ALLEY_LAST_ERROR.LOG";
+	const char* leaf2 = "MIG_ALLEY_LAST_ERROR_REPEAT.LOG";
+	if (g && g[0]) {
+		snprintf(errorfilename, sizeof errorfilename, "%s/%s", g, leaf);
+		snprintf(buerrorfilename, sizeof buerrorfilename, "%s/%s", g, leaf2);
+	} else {
+		snprintf(errorfilename, sizeof errorfilename, "%s", leaf);
+		snprintf(buerrorfilename, sizeof buerrorfilename, "%s", leaf2);
+	}
+}
 void	Error::ReportLastRunError()
 {
+		ma_error_log_paths();
 		FILE* file=fopen(errorfilename,"rt");
 		if (file)
 		{
@@ -161,6 +177,7 @@ void	Error::terminate()
 	}
 	if (pleaselog)
 	{
+		ma_error_log_paths();
 		FILE* file=fopen(errorfilename,"wt");
 		if (file)
 		{
@@ -251,6 +268,7 @@ static	char String [256];
 
 
 	MessageBox (Master_3d.winst, String, "SysError", MB_OK);
+	ma_error_log_paths();
 	FILE* file=fopen(errorfilename,"wt");
 	if (file)
 	{

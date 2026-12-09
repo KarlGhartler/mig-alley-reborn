@@ -1055,6 +1055,30 @@ FILE*	fileman::opennumberedfile(FileNum	MyFile)
 FILE*	retval=easyopennumberedfile(MyFile);
 	while (!retval)
 	{
+		/* BDG installs ship English\\text\\MIG.HLP and not the panel/tab help
+		   names (migall.hlp, migpanes.hlp, migtabs.hlp). A missing one of those
+		   must not raise the insert-CD dialog. */
+		if (pathnameptr) {
+			const char* nm = pathnameptr;
+			int nlen = 0; while (nm[nlen]) nlen++;
+			int ishlp = nlen >= 4
+				&& (nm[nlen-4] == '.')
+				&& (nm[nlen-3] == 'h' || nm[nlen-3] == 'H')
+				&& (nm[nlen-2] == 'l' || nm[nlen-2] == 'L')
+				&& (nm[nlen-1] == 'p' || nm[nlen-1] == 'P');
+			const char* base = nm;
+			for (const char* p = nm; *p; p++) if (*p == '\\' || *p == '/') base = p + 1;
+			int ismig = (base[0]=='M'||base[0]=='m') && (base[1]=='I'||base[1]=='i')
+				&& (base[2]=='G'||base[2]=='g') && base[3]=='.';
+			if (ishlp && !ismig) {
+				static int said = 0;
+				if (said < 8) {
+					said++;
+					fprintf(stderr, "[help] %s is not in this install (MIG.HLP is the help file); continuing\n", nm);
+				}
+				return NULL;
+			}
+		}
     #ifdef __MSVC__
     	CString string;
 		char* n=pathnameptr;

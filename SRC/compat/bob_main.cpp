@@ -67,9 +67,11 @@ static void ma_install_crash_handler(int sig) {
 }
 #endif
 extern "C" void ma_apply_preset(void);
+extern "C" void ma_apply_window_cfg(void);
 int main(int argc, char** argv)
 {
 	ma_apply_preset();
+	ma_apply_window_cfg();
 #if !defined(_WIN32)
 	if (!getenv("MA_NO_CRASH_BT")) { ma_install_crash_handler(SIGSEGV); ma_install_crash_handler(SIGABRT); ma_install_crash_handler(SIGBUS); }
 #endif

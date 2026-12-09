@@ -1864,6 +1864,7 @@ void matrix::multiply(FPMATRIX_PTR t, FPMATRIX_PTR sip)
 //Inputs		view cone angle + distance to back clipping plane in cm	
 //
 //------------------------------------------------------------------------------
+#include "ma_horplus.h"
 void matrix::SetViewParams(Window* win,ANGLES viewCone,SLong viewRange)
 {
 	//Clip the view cone to min/max
@@ -1882,11 +1883,28 @@ void matrix::SetViewParams(Window* win,ANGLES viewCone,SLong viewRange)
 	   FULLW:FULLH is exactly 4:3, so at 640x480, 800x600 and 1024x768 the two scales are equal and
 	   this changes NOTHING; it only corrects the modes this port added, where the error runs from
 	   5% (1280x1024) to a 22% SQUASH at 1920x1080. MA_NO_ASPECT_FIX=1 reverts. */
+	double hw;
 	if (getenv("MA_NO_ASPECT_FIX"))
-		aspectRatio=Float(win->VirtualHeight)/Float(win->VirtualWidth);
+		hw=(double)win->VirtualHeight/(double)(win->VirtualWidth ? win->VirtualWidth : 1);
 	else
-		aspectRatio=Float(win->PhysicalHeight)/Float(win->PhysicalWidth);
-	aspectRatio*=FoV;
+		hw=(double)win->PhysicalHeight/(double)(win->PhysicalWidth ? win->PhysicalWidth : 1);
+	/* Hor+: vertical tangent stays at the 4:3 value of this cone; the horizontal
+	   tangent grows on a wider frame. FoV is what L11 divides by. */
+	{
+		double fov_h = (double)FoV, vert = hw * fov_h;
+		ma_horplus(fov_h, hw, &fov_h, &vert);
+		FoV = (Float)fov_h;
+		aspectRatio = (Float)vert;
+#ifdef MA_LINUX
+		if (getenv("MA_TRACE_PROJ")) {
+			static int saidh = 0;
+			if (!saidh) { saidh = 1;
+				fprintf(stderr, "[proj] hor+ %s  frame H/W=%.4f  horizTan=%.4f  vertTan=%.4f\n",
+				        getenv("MA_NO_HORPLUS") ? "off" : "on", hw, fov_h, vert);
+			}
+		}
+#endif
+	}
 
  	fpMaximumZ=Float(viewRange);
 
