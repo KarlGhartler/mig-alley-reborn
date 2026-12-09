@@ -82,9 +82,11 @@ struct MapScr
 			FLAG_MOUSEOVERHI=256
 		};
 
-	typedef Key (__cdecl MapScr::*InitRtnPtr) (void);
-	typedef MapScr* (__cdecl MapScr::*SelRtnPtr) (UByte&,Key);
-	typedef void (__cdecl MapScr::*ExtraRtnPtr) (void);
+	/* Same thiscall rule as ViewPoint's view pointers in viewsel.h.
+	   __cdecl here would null this on the first map-screen callback. */
+	typedef Key (MapScr::*InitRtnPtr) (void);
+	typedef MapScr* (MapScr::*SelRtnPtr) (UByte&,Key);
+	typedef void (MapScr::*ExtraRtnPtr) (void);
 	typedef Key InitRtn (void);
 	typedef MapScr* SelRtn (UByte&,Key);
 	typedef void ExtraRtn (void);

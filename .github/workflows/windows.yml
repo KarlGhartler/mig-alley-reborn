@@ -51,6 +51,9 @@ jobs:
       - name: File search does not call readdir
         run: python3 port/win32/check_find_norecurse.py build/wmig.exe
 
+      - name: Member pointers use thiscall
+        run: python3 port/win32/check_pmf_convention.py . build/wmig.exe
+
       - name: File-search smoke test
         run: |
           sudo dpkg --add-architecture i386
