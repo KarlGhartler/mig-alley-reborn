@@ -70,7 +70,7 @@ questions about this file may be asked at http://www.simhq.com/
 
 #define WIN32_LEAN_AND_MEAN
 
-#include	"DOSDefs.H"
+#include	"dosdefs.h"
 #include	<stdio.h>
 #include	<stdlib.h>
 
@@ -98,15 +98,15 @@ struct iniclass
 	#define F_GRAFIX
 	#define F_SOUNDS
 	#define F_BATTLE
-#include	"Files.G"
-#include	"FileMan.h"
+#include	"files.g"
+#include	"fileman.h"
 #include	"getset.h"
 #include	"WinMain.H"
 #define	SHEETLST_Included
-#include	"UI.h"
-#include	"Analogue.h"
+#include	"ui.h"
+#include	"analogue.h"
 #include	<Signal.h>										//PD 06Nov95
-#include 	"Mytime.h"
+#include 	"mytime.h"
 #include	"keymaps.h"
 #include	"wail.h"
 #include	"miles.h"
@@ -116,7 +116,7 @@ struct iniclass
 #include	"savegame.h"
 
 #include	"worldinc.h"
-#include	"uniqueID.h"
+#include	"uniqueid.h"
 #include	"winmove.h"
 #include	"comms.h"
 //DeadCode PD 08Aug97 #include	"wpgapi.h"

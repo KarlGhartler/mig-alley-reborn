@@ -73,27 +73,27 @@ questions about this file may be asked at http://www.simhq.com/
 //------------------------------------------------------------------------------
 #include	<stdlib.h>
 
-#include	"DOSDefs.H"
+#include	"dosdefs.h"
 #include	"stub3d.h"
 #include 	"myerror.h"
-#include	"Palette.H"
-#include	"Fonts.H"
-#include	"FileMan.h"
+#include	"Palette.h"
+#include	"fonts.h"
+#include	"fileman.h"
 #include	"display.h"
 //#include	"HardPrim.H"
-//#include	"Wrapper.H"
-#include	"myAngles.h"
-#include	"Worldinc.h"
-#include	"World.h"
-//#include	"Main.H"
-#include	"ImageMap.h"										//PD 30Oct95
-#include	"HardPasm.h"
+//#include	"Wrapper.h"
+#include	"myangles.h"
+#include	"worldinc.h"
+#include	"world.h"
+//#include	"main.h"
+#include	"imagemap.h"										//PD 30Oct95
+#include	"hardpasm.h"
 #include	"savegame.h"										//DAW 18Aug97
 
-#include	"KeyTest.h"
-#include	"TextRef.h"
+#include	"keytest.h"
+#include	"textref.h"
 #include	"mouse.h"
-#include	"Mytime.h"
+#include	"mytime.h"
 
 //컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴
 //Procedure		Graphic

@@ -12,9 +12,11 @@
 #include <iostream>
 #include <cstdio>
 #include <unistd.h>   /* _exit */
-#include <execinfo.h>
 #include <signal.h>
+#if !defined(_WIN32)
+#include <execinfo.h>
 #include <ucontext.h>
+#endif
 #include <cstring>   /* memset, strstr, memcpy */
 #include <cstdlib>   /* getenv, setenv */
 
@@ -28,6 +30,9 @@ static std::ios_base::Init __bob_iostream_init __attribute__((init_priority(101)
 
 /* Runtime bring-up: drive the real MFC boot path (theApp.InitInstance) via the
    C-linkage hook defined in MIG.CPP. Set BOB_RUN_INIT=0 to skip (link-only run). */
+#if defined(_WIN32)
+extern "C" int setenv(const char* name, const char* value, int overwrite);
+#endif
 extern "C" int bob_init_instance(void);
 extern "C" int bob_run(void);
 extern "C" void* bob_LoadLibrary(const char* path);
@@ -36,6 +41,7 @@ extern "C" int bob_video_smoketest(void);
 extern "C" int bob_render_smoketest(void);
 extern "C" int bob_input_smoketest(void);
 
+#if !defined(_WIN32)
 static void ma_crash_handler(int sig, siginfo_t* si, void* ucv) {
 	void* bt[48]; int n = backtrace(bt, 48);
 	fprintf(stderr, "\n=== CRASH: signal %d (tid %ld) fault_addr=%p ===\n",
@@ -59,13 +65,20 @@ static void ma_install_crash_handler(int sig) {
 	sigemptyset(&sa.sa_mask);
 	sigaction(sig, &sa, 0);
 }
+#endif
 int main(int argc, char** argv)
 {
+#if !defined(_WIN32)
 	if (!getenv("MA_NO_CRASH_BT")) { ma_install_crash_handler(SIGSEGV); ma_install_crash_handler(SIGABRT); ma_install_crash_handler(SIGBUS); }
+#endif
 	(void)argc; (void)argv;
 	fprintf(stderr,
+#if defined(_WIN32)
+		"Mig Alley - Windows native port (Rowan engine, i686)\n"
+#else
 		"Mig Alley - Linux native port (Rowan engine)\n"
-		"  wmig ELF links (15 game unities + MFC UI + standalones + runtime).\n");
+#endif
+		"  wmig links (15 game unities + MFC UI + standalones + runtime).\n");
 
 	/* Bare launch (H1): make `./wmig` from the install dir "just work" with no env vars,
 	   mirroring the sister BoB port. If neither BOB_DRIVE_C nor BOB_GAME_DIR is set, derive
@@ -84,6 +97,19 @@ int main(int argc, char** argv)
 				memcpy(dc, cwd, n); dc[n] = '\0';
 				setenv("BOB_DRIVE_C", dc, 1);
 				fprintf(stderr, "  derived BOB_DRIVE_C=%s (from cwd)\n", dc);
+			}
+		}
+	}
+
+	/* A retail install is the mig folder itself (no Wine drive_c). If this
+	   directory already holds the game, run it here. BOB_GAME_DIR still overrides. */
+	if (!getenv("BOB_DRIVE_C") && !getenv("BOB_GAME_DIR")) {
+		if (access("Mig.exe", 0) == 0 || access("mig.exe", 0) == 0
+		    || access("bfields", 0) == 0 || access("BFIELDS", 0) == 0) {
+			static char here[4096];
+			if (getcwd(here, sizeof here)) {
+				setenv("BOB_GAME_DIR", here, 1);
+				fprintf(stderr, "  install dir is the current directory (%s)\n", here);
 			}
 		}
 	}

@@ -10,7 +10,35 @@
 //
 // Degrades to silence if FluidSynth can't init or the SoundFont isn't found (mdi stays
 // NULL exactly like the old stub -> the game zeroes music volume and runs without music).
-#if defined(MA_LINUX) || defined(FF_LINUX)
+#if defined(MA_NO_FLUIDSYNTH)
+/* No FluidSynth on this link. The Miles sequence calls stay, and do nothing,
+   which is the same fallback the port already uses when the synth cannot open. */
+#include <stdint.h>
+typedef int32_t S32;
+typedef uint32_t U32;
+struct _MDI_DRIVER; typedef struct _MDI_DRIVER* HMDIDRIVER;
+struct _SEQUENCE; typedef struct _SEQUENCE* HSEQUENCE;
+#define SEQ_FREE 1u
+#define SEQ_DONE 2u
+#define SEQ_PLAYING 4u
+#define SEQ_STOPPED 8u
+extern "C" {
+S32 AIL_midiOutOpen(HMDIDRIVER* mdi, void*, U32) { if (mdi) *mdi = 0; return 0; }
+void AIL_midiOutClose(HMDIDRIVER) {}
+HSEQUENCE AIL_allocate_sequence_handle(HMDIDRIVER) { return 0; }
+void AIL_release_sequence_handle(HSEQUENCE) {}
+S32 AIL_init_sequence(HSEQUENCE, void*, S32) { return 0; }
+void AIL_start_sequence(HSEQUENCE) {}
+void AIL_stop_sequence(HSEQUENCE) {}
+void AIL_resume_sequence(HSEQUENCE) {}
+void AIL_end_sequence(HSEQUENCE) {}
+void AIL_set_sequence_volume(HSEQUENCE, S32, S32) {}
+void AIL_set_sequence_loop_count(HSEQUENCE, S32) {}
+U32 AIL_sequence_status(HSEQUENCE) { return SEQ_DONE; }
+S32 AIL_sequence_volume(HSEQUENCE) { return 0; }
+void AIL_set_XMIDI_master_volume(HMDIDRIVER, S32) {}
+}
+#elif defined(MA_LINUX) || defined(FF_LINUX)
 #include <fluidsynth.h>
 #include <stdio.h>
 #include <stdlib.h>

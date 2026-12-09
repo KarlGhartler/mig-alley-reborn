@@ -75,15 +75,15 @@ questions about this file may be asked at http://www.simhq.com/
 #include	<dos.h>
 #include	<fcntl.h>
 
-#include	"DOSDefs.h"
+#include	"dosdefs.h"
 #include	"DiskIO.H"
-//DeadCode DAW 15Apr96 #include	"Screen.H"
-//DeadCode DAW 19Mar96 #include	"GetSet.H"
-#include	"myAngles.h"
-#include	"Worldinc.h"
-#include	"World.h"
-#include	"Main.H"
-#include 	"myError.h"
+//DeadCode DAW 15Apr96 #include	"screen.h"
+//DeadCode DAW 19Mar96 #include	"getset.h"
+#include	"myangles.h"
+#include	"worldinc.h"
+#include	"world.h"
+#include	"main.h"
+#include 	"myerror.h"
 
 extern	Main	_Main;
 extern 	Error	_Error;

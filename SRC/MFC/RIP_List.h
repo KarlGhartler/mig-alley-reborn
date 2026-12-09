@@ -1,1 +1,5 @@
-RIP_LIST.H
+#ifndef RIP_LIST_INCLUDED
+#pragma once
+#define RIP_LIST_INCLUDED
+#include "../H/RIP_List.h"
+#endif

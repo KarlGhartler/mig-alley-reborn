@@ -65,7 +65,7 @@ questions about this file may be asked at http://www.simhq.com/
 #pragma hdrstop
 
 #include "misscond.h"
-#include "Memain.h"
+#include "memain.h"
 
 #include "strings.h"
 

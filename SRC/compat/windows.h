@@ -36,5 +36,29 @@ static inline LONG GetMessageTime(void) { return (LONG)GetTickCount(); }
 // Linux port: supplementary Win32/DirectDraw/Direct3D symbols (see header).
 #include "bob_dx_extra.h"
 
+/* Windows GL/gl.h prototypes are tagged WINGDIAPI and APIENTRY. */
+#ifndef WINAPI
+#define WINAPI
+#endif
+#ifndef CALLBACK
+#define CALLBACK
+#endif
+/* opengl32.dll exports stdcall, dllimport prototypes. Empty APIENTRY made
+   the calls cdecl and the link missed every gl* symbol. */
+/* compat_types.h / wtypes.h define these empty. opengl32 needs the real ones. */
+#ifdef APIENTRY
+#undef APIENTRY
+#endif
+#define APIENTRY __stdcall
+#ifdef WINGDIAPI
+#undef WINGDIAPI
+#endif
+#define WINGDIAPI __declspec(dllimport)
+
+#if defined(_WIN32)
+#define MA_LOAD_PROCESS_SHIM
+#include "process.h"
+#endif
+
 #endif /* FF_LINUX */
 #endif /* FF_COMPAT_WINDOWS_H */

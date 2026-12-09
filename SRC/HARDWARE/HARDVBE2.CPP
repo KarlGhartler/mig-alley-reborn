@@ -69,7 +69,7 @@ questions about this file may be asked at http://www.simhq.com/
 //------------------------------------------------------------------------------
 
 #include	"Wrapper.h"
-#include	"Hardpasm.h"
+#include	"hardpasm.h"
 #define MK_FP(__s,__o) (((unsigned short)(__s)):>((void __near *)(__o)))
 
 //컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴

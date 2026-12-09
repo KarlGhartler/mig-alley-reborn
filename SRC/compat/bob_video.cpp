@@ -23,6 +23,43 @@ typedef void (*MaFogCoordProc)(unsigned int type, int stride, const void* ptr);
 #define MA_GL_FRAGMENT_DEPTH    0x8452
 #define MA_GL_FOG_COORD_ARRAY   0x8457
 #include <GL/gl.h>
+#ifndef GL_BGRA
+#define GL_BGRA 0x80E1
+#endif
+#ifndef GL_UNSIGNED_SHORT_5_6_5
+#define GL_UNSIGNED_SHORT_5_6_5 0x8363
+#endif
+#ifndef GL_CLAMP_TO_EDGE
+#define GL_CLAMP_TO_EDGE 0x812F
+#endif
+#ifndef GL_UNSIGNED_SHORT_1_5_5_5_REV
+#define GL_UNSIGNED_SHORT_1_5_5_5_REV 0x8366
+#endif
+#ifndef GL_UNSIGNED_SHORT_4_4_4_4_REV
+#define GL_UNSIGNED_SHORT_4_4_4_4_REV 0x8365
+#endif
+#ifndef GL_COMBINE
+#define GL_COMBINE 0x8570
+#define GL_COMBINE_RGB 0x8571
+#define GL_COMBINE_ALPHA 0x8572
+#define GL_SRC0_RGB 0x8580
+#define GL_SRC1_RGB 0x8581
+#define GL_SRC0_ALPHA 0x8588
+#define GL_SRC1_ALPHA 0x8589
+#define GL_OPERAND0_RGB 0x8590
+#define GL_OPERAND0_ALPHA 0x8598
+#define GL_OPERAND1_ALPHA 0x8599
+#define GL_PRIMARY_COLOR 0x8577
+#endif
+#if defined(_WIN32)
+static inline char* strcasestr(const char* h, const char* n) {
+    if (!h || !n) return 0;
+    size_t nl = strlen(n);
+    for (; *h; h++) if (strncasecmp(h, n, nl) == 0) return (char*)h;
+    return 0;
+}
+#define dprintf(fd, ...) fprintf(stderr, __VA_ARGS__)
+#endif
 #include <fcntl.h>
 #include <unistd.h>
 #pragma pack(pop)
@@ -151,6 +188,7 @@ static unsigned long g_mainThread = 0;
  * window id that caused this one, which is still unexplained and is the real bug underneath.
  * MA_X_FATAL=1 restores Xlib's fatal default for anyone debugging the error itself.
  */
+#if !defined(_WIN32)
 #include <X11/Xlib.h>
 static int ma_x_error_handler(Display* dpy, XErrorEvent* e)
 {
@@ -172,7 +210,8 @@ extern "C" void ma_install_x_error_handler(void)
 	done = 1;
 	XSetErrorHandler(ma_x_error_handler);
 }
-#endif
+#endif /* !_WIN32 */
+#endif /* MA_LINUX */
 
 static void ensure_window(int w, int h);
 extern "C" void ma_apply_pending_resize(void)   /* called from the main thread's pump */
@@ -362,7 +401,9 @@ static void ensure_window(int w, int h)
 	g_mainThread = (unsigned long)SDL_ThreadID();  /* S155: the only thread allowed to resize it */
 	/* S201: install it as soon as there IS an X connection -- before any resize can produce a
 	   protocol error. */
+#if !defined(_WIN32)
 	ma_install_x_error_handler();
+#endif
 	fprintf(stderr, "[vid] SDL2 window %dx%d + GL context: %s | %s\n",
 		g_scrW, g_scrH, (const char*)glGetString(GL_RENDERER), (const char*)glGetString(GL_VERSION));
 	/* clear once so the window isn't garbage while the rest of init runs */

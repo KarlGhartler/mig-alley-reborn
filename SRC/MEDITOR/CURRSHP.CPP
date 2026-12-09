@@ -66,7 +66,7 @@ questions about this file may be asked at http://www.simhq.com/
 
 #include "currshp.h"
 #include "GrndGrp.h"
-#include "Memain.h"
+#include "memain.h"
 
 
 

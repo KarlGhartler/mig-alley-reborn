@@ -62,22 +62,22 @@ questions about this file may be asked at http://www.simhq.com/
 
 
 
-#include "acmai.cpp"
-#include "acmman.cpp"
-#include "acmmodel.cpp"
-#include "acmsimpl.cpp"
-#include "aerodev.cpp"
-#include "cdat.cpp"
-#include "ctrl.cpp"
-#include "curves.cpp"
-#include "dervs.cpp"
-#include "elmt.cpp"
-#include "engine.cpp"
-#include "gear.cpp"
-#include "model.cpp"
-#include "modint.cpp"
-#include "modvec.cpp"
-#include "sky.cpp"
+#include "Acmai.cpp"
+#include "Acmman.cpp"
+#include "Acmmodel.cpp"
+#include "Acmsimpl.cpp"
+#include "Aerodev.cpp"
+#include "Cdat.cpp"
+#include "Ctrl.cpp"
+#include "Curves.cpp"
+#include "Dervs.cpp"
+#include "Elmt.cpp"
+#include "Engine.cpp"
+#include "Gear.cpp"
+#include "Model.cpp"
+#include "Modint.cpp"
+#include "Modvec.cpp"
+#include "Sky.cpp"
 
 
 

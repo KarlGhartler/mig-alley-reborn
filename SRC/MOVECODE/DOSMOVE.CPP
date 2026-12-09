@@ -69,9 +69,9 @@ questions about this file may be asked at http://www.simhq.com/
 //				 Called from ThreeDee::PossMoveCycle in 3d\3dcode
 //------------------------------------------------------------------------------
 
-#include	"DOSDefs.h"	
-#include	"WorldInc.h"
-#include	"UniqueID.h"
+#include	"dosdefs.h"	
+#include	"worldinc.h"
+#include	"uniqueid.h"
 //DeadCode DAW 26Nov96 #include	"UniqueID.g"
 #include	"flymodel.h"
 #include	"ai.h"
@@ -79,7 +79,7 @@ questions about this file may be asked at http://www.simhq.com/
 #include	"persons2.h"
 
 #define		SPECIAL_KEYMAPS	FALSE
-#include	"Keytest.h"
+#include	"keytest.h"
 #include	"hotkeys.h"
 #include	"mytime.h"
 #include	"viewsel.h"

@@ -1,1 +1,0 @@
-areatype.h

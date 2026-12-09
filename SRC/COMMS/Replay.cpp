@@ -103,7 +103,7 @@ questions about this file may be asked at http://www.simhq.com/
 #include	"transite.h"
 #include	"direct.h"
 #include	"areatype.h"										//RJS 29Oct98
-#include	"../mfc/resource.h"
+#include	"../MFC/resource.h"
 #include	"savegame.h"
 #include	"aaa.h"
 /* REPLAY-LAB-1: helpers in MOVEALL.CPP, so this file includes nothing new (an added include here broke multiplayer

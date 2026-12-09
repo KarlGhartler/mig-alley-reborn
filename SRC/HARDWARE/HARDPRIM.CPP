@@ -79,11 +79,11 @@ questions about this file may be asked at http://www.simhq.com/
 
 #include	<dos.h>
 
-#include	"DosDefs.H"
-#include "Palette.H"
-//DeadCode DAW 15Apr96 #include "Screen.H"
-#include	"Display.h"
-#include	"myError.h"
+#include	"dosdefs.h"
+#include "Palette.h"
+//DeadCode DAW 15Apr96 #include "screen.h"
+#include	"display.h"
+#include	"myerror.h"
 
 extern	"C"	void		ASM_CopyMainRAM2VidRAM(char *, char *);
 extern	"C"	void		ASM_CopyMainRAM2VidRAMF(char *, char *);

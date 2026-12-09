@@ -69,7 +69,7 @@ questions about this file may be asked at http://www.simhq.com/
 #include "RRadioC.h"
 #include "RRadioP.h"
 #include "messages.h"
-#include "FileMan.h"
+#include "fileman.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW

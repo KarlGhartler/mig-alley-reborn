@@ -1,1 +1,5 @@
-TASK.H
+#ifndef TASK_INCLUDED
+#pragma once
+#define TASK_INCLUDED
+#include "../H/Task.h"
+#endif

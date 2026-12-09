@@ -66,11 +66,11 @@ questions about this file may be asked at http://www.simhq.com/
 #define F_SOUNDS
 #define F_BATTLE
 #include "stdafx.h"
-#include "RScrlBar.h"
+#include "rscrlbar.h"
 #include "RScrlBrC.h"
 #include "RScrlBrP.h"
 #include "messages.h"
-#include "FileMan.h"
+#include "fileman.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW

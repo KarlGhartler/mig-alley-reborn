@@ -72,9 +72,9 @@ static char THIS_FILE[] = __FILE__;
 
 #include	"getfile.cpp"
 
-#include	"../mfc/getshadw.cpp"
+#include	"../MFC/getshadw.cpp"
 
-#include	"../mfc/getresrc.cpp"
+#include	"../MFC/getresrc.cpp"
 
 #include	"rbutton.cpp"
 

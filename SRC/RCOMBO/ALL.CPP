@@ -72,7 +72,7 @@ static char THIS_FILE[] = __FILE__;
 
 #include "rcomboc.cpp"
 
-#include	"../mfc/getshadw.cpp"
+#include	"../MFC/getshadw.cpp"
 
 #include "rcombo.cpp"			   
 								

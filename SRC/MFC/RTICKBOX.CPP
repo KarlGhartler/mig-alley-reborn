@@ -67,7 +67,7 @@ questions about this file may be asked at http://www.simhq.com/
 
 
 #include "stdafx.h"
-#include "rtickbox.h"
+#include "RTickBox.h"
 
 /////////////////////////////////////////////////////////////////////////////
 // CRTickBox

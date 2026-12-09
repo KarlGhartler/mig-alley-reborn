@@ -68,7 +68,7 @@ questions about this file may be asked at http://www.simhq.com/
 #define	F_COMMON
 #include	"dosdefs.h"
 #include	"files.g"
-#include "LoadSave.h"
+#include "loadsave.h"
 #include "dir.h"
 //#include "memain.h"
 #include "strings.h"

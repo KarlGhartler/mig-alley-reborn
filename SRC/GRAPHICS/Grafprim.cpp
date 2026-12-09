@@ -72,7 +72,7 @@ questions about this file may be asked at http://www.simhq.com/
 #include    "mymath.h"
 #include    "matrix.h"
 #include	"mouse.h"
-#include	"Worldinc.h"
+#include	"worldinc.h"
 #include	"polygon.h"
 #include	"fonts.h"
 #pragma warning (disable: 4701)

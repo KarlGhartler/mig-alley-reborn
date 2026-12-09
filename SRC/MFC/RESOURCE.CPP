@@ -65,7 +65,7 @@ questions about this file may be asked at http://www.simhq.com/
 
 #include "stdafx.h"
 #include "mig.h"
-#include "Resource.h"
+#include "resource.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW

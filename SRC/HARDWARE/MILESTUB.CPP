@@ -74,7 +74,7 @@ questions about this file may be asked at http://www.simhq.com/
 #include	"files.g"
 #include	"fileman.h"
 #include	"miles.h"
-#include	"Mytime.h"											//PD 15Mar96
+#include	"mytime.h"											//PD 15Mar96
 #include	"worldinc.h"										//ARM 01Jul96
 
 Miles _Miles={0};

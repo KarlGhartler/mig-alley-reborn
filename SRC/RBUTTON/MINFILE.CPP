@@ -104,14 +104,14 @@ questions about this file may be asked at http://www.simhq.com/
 #include    <direct.h>
 //#include	"mymath.h"
 #include	"minfile.h"
-//#include	"myAngles.h"
+//#include	"myangles.h"
 //#include	"worldinc.h"
 //#include	"world.h"
 //#include	"main.h"
-//#include	"Mytime.h"
+//#include	"mytime.h"
 //#include	<new.h>
 //#include 	"imagemap.h"
-//#include	"Shapes.h"
+//#include	"shapes.h"
 //#include	"lstream.h"
 //#include	"stub3d.h"
 
@@ -119,12 +119,12 @@ questions about this file may be asked at http://www.simhq.com/
 
 //#define VC_EXTRALEAN		// Exclude rarely-used stuff from Windows headers
 
-#include <Windows.h>         // MFC core and standard components
+#include <windows.h>         // MFC core and standard components
 //#include <afxext.h>         // MFC extensions
 //#include <afxdisp.h>        // MFC OLE automation classes
 //#include <afxcmn.h>			// MFC support for Windows Common Controls
 
-#include <WinBase.h>
+#include <winbase.h>
 #endif
 
 //extern Error ASSERT(FALSE);//_Error;

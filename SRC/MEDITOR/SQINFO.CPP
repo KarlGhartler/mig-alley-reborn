@@ -71,7 +71,7 @@ questions about this file may be asked at http://www.simhq.com/
 #define F_GRAFIX
 #define F_SOUNDS
 #include	"files.g"
-#include "Memain.h"
+#include "memain.h"
 #include "AcItem.h"
 
 #include "strings.h"

@@ -63,12 +63,12 @@ questions about this file may be asked at http://www.simhq.com/
 // RStaticC.cpp : Implementation of the CRStaticCtrl ActiveX Control class.
 
 #include "stdafx.h"
-#include "RStatic.h"
+#include "rstatic.h"
 #include "RStaticC.h"
 #include "RStaticP.h"
 #include "messages.h"
-#include "Fileman.h"
-#include "../mfc/resource.h"
+#include "fileman.h"
+#include "../MFC/resource.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW

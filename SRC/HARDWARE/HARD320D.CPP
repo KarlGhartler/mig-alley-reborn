@@ -68,7 +68,7 @@ questions about this file may be asked at http://www.simhq.com/
 //Description    Debug version of 320x200 library
 //------------------------------------------------------------------------------
 #include	"Wrapper.h"
-#include	"Hardpasm.h"
+#include	"hardpasm.h"
 
 void	Display::XX_SetGraphicsMode()
 {

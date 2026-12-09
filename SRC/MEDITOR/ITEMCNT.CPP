@@ -65,7 +65,7 @@ questions about this file may be asked at http://www.simhq.com/
 #pragma hdrstop
 
 #include "itemcnt.h"
-#include "Memain.h"
+#include "memain.h"
 //---------------------------------------------------------------------------
 #pragma resource "*.dfm"
 TCountForm *CountForm;

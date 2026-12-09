@@ -52,7 +52,7 @@
 class	SHEETNAME;
 
 //DeadCode JIM 10May96 
-//DeadCode JIM 10May96 #include	"UI.h"
+//DeadCode JIM 10May96 #include	"ui.h"
 //DeadCode JIM 10May96 
 //DeadCode JIM 10May96 SLong const 	POPUPW 				= PIXEL640 * 347;
 //DeadCode JIM 10May96 SLong const 	POPUPH 				= PIXEL640 * 297;

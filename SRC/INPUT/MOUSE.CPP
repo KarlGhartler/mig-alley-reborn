@@ -69,10 +69,10 @@ questions about this file may be asked at http://www.simhq.com/
 //DEADCODE DAW 28/03/99 //------------------------------------------------------------------------------
 //DEADCODE DAW 28/03/99 #define	SPECIAL_KEYMAPS	0
 //DEADCODE DAW 28/03/99 #include	"keytest.h"
-//DEADCODE DAW 28/03/99 #include	"MOUSE.H"
-//DEADCODE DAW 28/03/99 #include	"Analogue.h"
+//DEADCODE DAW 28/03/99 #include	"mouse.h"
+//DEADCODE DAW 28/03/99 #include	"analogue.h"
 //DEADCODE DAW 28/03/99 #include	"myangles.h"
-//DEADCODE DAW 28/03/99 #include	"Mytime.h"
+//DEADCODE DAW 28/03/99 #include	"mytime.h"
 //DEADCODE DAW 28/03/99 	Mouse	_Mouse;
 //DEADCODE DAW 28/03/99 
 //DEADCODE DAW 28/03/99 

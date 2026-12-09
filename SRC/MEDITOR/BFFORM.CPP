@@ -67,11 +67,11 @@ questions about this file may be asked at http://www.simhq.com/
 #include	"dosdefs.h"
 
 #define	F_COMMON
-#include "Files.g"
+#include "files.g"
 #include "bfform.h"
-#include "meMain.h"
+#include "memain.h"
 #include	"loadsave.h"
-#include	"precomp.h"
+#include	"PreComp.h"
 
 
 #include	"text.h"

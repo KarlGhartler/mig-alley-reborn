@@ -73,39 +73,39 @@ questions about this file may be asked at http://www.simhq.com/
 //컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴
 
 
-	#include	"DOSDefs.h"
+	#include	"dosdefs.h"
 	//#include	"MAClib.h"f
 #define F_GRAFIX												//DAW 05Aug96
 //DeadCode RJS 17Oct96 #define F_SOUNDS
 #define F_BATTLE
-	#include	"Files.g"
+	#include	"files.g"
 	#include 	"myerror.h"
-	#include	"FileMan.h"
+	#include	"fileman.h"
 	#include 	"Palette.h"
-	#include	"Fonts.h"
-	#include	"myAngles.h"
-	#include	"Worldinc.h"
+	#include	"fonts.h"
+	#include	"myangles.h"
+	#include	"worldinc.h"
 	#include	"AnimData.h"									//RJS 10Feb97
 
 	#include	"3DDefs.h"
- 	#include	"World.h"
-//	#include	"3DInstr.h"
+ 	#include	"world.h"
+//	#include	"3dinstr.h"
 	#include	"shapes.h"										//RJS 02Dec97
-	#include	"3DCom.h"	 
+	#include	"3dcom.h"	 
 #define MATRIX_CODE_REQ
-	#include	"Matrix.h"
+	#include	"matrix.h"
 	#include	"polygon.h"										//RJS 02Dec97
 	#include	"3dcode.h"
 	#include	"shpbld.h"										//PD 22Jan96
 	#include	"landscap.h"									//MGA 09May96
 //DeadCode DAW 23Feb98 	#include	"Wrapper.h"										//PD 26Oct95
 
-	#include	"Mytime.h"										//PD 15Mar96
+	#include	"mytime.h"										//PD 15Mar96
 
 	#include	"keytest.h"										//PD 01Apr96
 
 	#include	"flymodel.h"									//PD 16Apr96
-	#include	"Transite.h"									//PD 24Apr96
+	#include	"transite.h"									//PD 24Apr96
 	#include	"mymath.h"										//RJS 25Jul96
 	#include	"savegame.h"									//RJS 12Aug96
 	#include	"missman2.h"										//RDH 24Oct96
@@ -113,7 +113,7 @@ questions about this file may be asked at http://www.simhq.com/
 //	#include	"LnchrDat.h"	//launcherdata									//RJS 09Sep96
 	#include	"speed.h"										//RJS 01Oct96
 	#include	"miles.h"										//RJS 17Oct96
-	#include	"BoxCol.h"										//RJS 24Feb97
+	#include	"boxcol.h"										//RJS 24Feb97
 	#include	"shpweap.h"										//RJS 16Apr97
 	#include	"deathnum.g"									//RJS 23May97
 	#include "monotxt.h"

@@ -63,13 +63,13 @@ questions about this file may be asked at http://www.simhq.com/
 #include "stdafx.h"
 #pragma warning(disable: 4505)
 #include "_mfc.h"
-//#include "./Afxauto.h"
+//#include "./afxauto.h"
 
 #include "./font.cpp"
 #include "./picture.cpp"
 #include "./rbutton.cpp"
 #include "./rcombo.cpp"
-#include "./RComboX.cpp"
+#include "./rcombox.cpp"
 #include "./redit.cpp"
 #include "./redtbt.cpp"
 #include "./rjoycfg.cpp"

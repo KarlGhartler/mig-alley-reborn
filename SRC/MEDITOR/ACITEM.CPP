@@ -65,7 +65,7 @@ questions about this file may be asked at http://www.simhq.com/
 #pragma hdrstop
 
 #include "AcItem.h"
-#include "meMain.h"
+#include "memain.h"
 //#include "strings.h"
 #include "sqinfo.h"
 

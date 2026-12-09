@@ -1,1 +1,0 @@
-ANIMDATA.H

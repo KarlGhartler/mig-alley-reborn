@@ -65,7 +65,7 @@ questions about this file may be asked at http://www.simhq.com/
 #pragma hdrstop
 
 #include "missobj.h"
-#include "Memain.h"
+#include "memain.h"
 
 
 #include <uniqueid.h>

@@ -1,3 +1,17 @@
+# Mig Alley — Windows build of the community engine
+
+This derivative builds Rowan's *Mig Alley* (1999) as a **32-bit Windows executable**
+(`wmig.exe`) from the community SDL2 port. The sim tick stays 20 ms. Rowan Mach
+bands and the original fighter AI are the defaults. Retail game data is not in
+this repository.
+
+- How to run it against your install: [docs/RUNNING.md](docs/RUNNING.md)
+- What the code is and what comes next (21:9, refresh-rate presentation, DualSense, TrackIR): [docs/ROADMAP.md](docs/ROADMAP.md)
+- Licence: [docs/LICENCE.md](docs/LICENCE.md) and [NOTICE.md](NOTICE.md)
+
+The sections below are the upstream linux-port README, kept for the people
+still building the i386 ELF.
+
 # Mig Alley — native Linux (SDL2) port
 
 A native **32-bit i386 ELF** port of Rowan's *Mig Alley* (1999, the OpenWatcom / Win32 /

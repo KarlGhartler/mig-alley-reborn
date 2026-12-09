@@ -1,6 +1,19 @@
 port/out/
 wmig
+wmig.exe
 build/
+build-*/
 build-asan/
 __pycache__/
 *.pyc
+
+# Retail install, Wine prefix, and game data. Point the exe at your own
+# copy (see docs/RUNNING.md). Do not commit these.
+MigAlley.AppDir/
+drive_c/
+**/Mig.exe
+**/mig.exe
+patches/*.exe
+patches/*.rar
+patches/*.zip
+*.smk

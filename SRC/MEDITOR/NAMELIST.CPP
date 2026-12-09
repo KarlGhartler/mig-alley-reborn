@@ -63,7 +63,7 @@ questions about this file may be asked at http://www.simhq.com/
 //---------------------------------------------------------------------------
 #include <vcl/vcl.h>
 #pragma hdrstop
-#include "NameList.h"
+#include "namelist.h"
 #include	"memain.h"
 #include	"dosdefs.h"
 #include	"text.h"

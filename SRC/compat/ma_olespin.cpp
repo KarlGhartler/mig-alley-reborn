@@ -49,7 +49,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <typeinfo>
-#include "RSPINBTC.H"          /* CRSpinButCtrl */
+#include "RSpinBtC.h"          /* CRSpinButCtrl */
 
 /* S170: CRSpinButCtrl declares its dispatch methods and the two mouse handlers under
  * `protected:` — unlike RCombo/RListBox, whose headers leave that block public because

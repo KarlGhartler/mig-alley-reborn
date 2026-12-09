@@ -76,7 +76,7 @@ questions about this file may be asked at http://www.simhq.com/
 #include	<malloc.h>
 #include	"miss_man.h"
 #include	"ui.h"
-#include	"Mytime.h"
+#include	"mytime.h"
 #include	"install.h"
 #include	"hotkeys.h"
 

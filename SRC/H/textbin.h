@@ -1,1 +1,0 @@
-TEXTBIN.H

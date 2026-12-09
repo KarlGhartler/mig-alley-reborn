@@ -63,7 +63,7 @@ questions about this file may be asked at http://www.simhq.com/
 // RListBoxPpg.cpp : Implementation of the CRListBoxPropPage property page class.
 
 #include "stdafx.h"
-#include "RListBox.h"
+#include "rlistbox.h"
 #include "RListBxP.h"
 
 #ifdef _DEBUG

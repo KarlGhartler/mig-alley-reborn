@@ -72,9 +72,9 @@ questions about this file may be asked at http://www.simhq.com/
 //DEADCODE DAW 28/03/99 #include	<stdio.h>
 //DEADCODE DAW 28/03/99 #include	<stdlib.h>
 //DEADCODE DAW 28/03/99 
-//DEADCODE DAW 28/03/99 #include	"DOSDefs.h"
+//DEADCODE DAW 28/03/99 #include	"dosdefs.h"
 //DEADCODE DAW 28/03/99 #include	"myangles.h"
-//DEADCODE DAW 28/03/99 #include	"Mytime.h"
+//DEADCODE DAW 28/03/99 #include	"mytime.h"
 //DEADCODE DAW 28/03/99 #include	"display.h"											//ARM 17Sep96
 //DEADCODE DAW 28/03/99 #include	"missman2.h"											//ARM 17Sep96
 //DEADCODE DAW 28/03/99 #include	"mymath.h"											//ARM 17Sep96

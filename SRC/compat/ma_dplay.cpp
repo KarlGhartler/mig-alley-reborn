@@ -54,6 +54,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
+#if defined(_WIN32)
+extern "C" int ma_fcntl(int fd, int cmd, ...);
+#define fcntl ma_fcntl
+#endif
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/types.h>
@@ -65,7 +69,7 @@
 #include <vector>
 #include <map>
 #include <deque>
-#include "DPLAY.H"
+#include "dplay.h"
 #include <pthread.h>
 /* MPJOIN-1 (2026-09-26): the shim had NO lock, and two threads use it at once in every flight --
    the aggregator thread (AGGRGTOR ReceiveMessage/SendEx, 50/s) and the game thread

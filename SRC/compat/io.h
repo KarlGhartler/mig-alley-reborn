@@ -5,20 +5,45 @@
 
 /* native ABI for libc structs despite -fpack-struct=1 (struct stat; see iostream.h) */
 #pragma pack(push,8)
+#if defined(_WIN32)
+/* MinGW <unistd.h> does #include <io.h>. include_next reaches the CRT header
+   instead of this shim, so open/lseek exist before the wrappers below. */
+#include_next <io.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <time.h>
+static inline struct tm* ma_localtime_r(const time_t* t, struct tm* out)
+{
+    return localtime_s(out, t) == 0 ? out : 0;
+}
+static inline struct tm* ma_gmtime_r(const time_t* t, struct tm* out)
+{
+    return gmtime_s(out, t) == 0 ? out : 0;
+}
+#define localtime_r ma_localtime_r
+#define gmtime_r ma_gmtime_r
+#else
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <stdint.h>
 #include <stdio.h>
+#endif
 #pragma pack(pop)
 
 /* O_BINARY / O_TEXT don't exist on Linux */
 #ifndef O_BINARY
 #define O_BINARY 0
 #endif
+#ifndef O_EXCL
+#define O_EXCL 0x0400
+#endif
 #ifndef O_TEXT
 #define O_TEXT 0
 #endif
+#ifndef _O_BINARY
 #define _O_BINARY     O_BINARY
 #define _O_TEXT       O_TEXT
 #define _O_RDONLY     O_RDONLY
@@ -27,7 +52,10 @@
 #define _O_CREAT      O_CREAT
 #define _O_TRUNC      O_TRUNC
 #define _O_APPEND     O_APPEND
+#endif
+#ifndef _O_EXCL
 #define _O_EXCL       O_EXCL
+#endif
 #define _O_SEQUENTIAL 0
 #define _O_RANDOM     0
 
@@ -71,16 +99,21 @@ static inline int _eof(int fd) {
     return cur >= end;
 }
 
+#if !defined(_WIN32)
 static inline int _setmode(int fd, int mode) { (void)fd; (void)mode; return O_BINARY; }
+#endif
 
-/* _findfirst family */
+/* _findfirst family. The MinGW CRT already defines _finddata_t. */
+#ifndef _A_NORMAL
 #define _A_NORMAL 0x00
 #define _A_RDONLY 0x01
 #define _A_HIDDEN 0x02
 #define _A_SYSTEM 0x04
 #define _A_SUBDIR 0x10
 #define _A_ARCH   0x20
+#endif
 
+#if !defined(_WIN32)
 struct _finddata_t {
     unsigned   attrib;
     long       time_create;
@@ -89,6 +122,7 @@ struct _finddata_t {
     unsigned long size;
     char       name[260];
 };
+#endif
 
 #ifdef __cplusplus
 extern "C" {

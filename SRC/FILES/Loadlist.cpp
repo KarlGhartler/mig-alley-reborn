@@ -70,14 +70,14 @@ questions about this file may be asked at http://www.simhq.com/
 
 #include	"dosdefs.h"
 #define		F_GRAFIX											//JIM 01Aug96
-#include	"files.G"
+#include	"files.g"
 #include	"fileman.h"
 #include	"myangles.h"
 #include	"worldinc.h"
 #include	"mymath.h"
 #include 	"imagemap.h"
-#include	"Shapes.h"
-#include	"Miles.h"
+#include	"shapes.h"
+#include	"miles.h"
 
 
 //컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴

@@ -1,1 +1,0 @@
-AREATYPE.H

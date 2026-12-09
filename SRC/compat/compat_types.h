@@ -112,11 +112,19 @@
 #define _declspec(x)
 #endif
 
-/* MSVC integer suffix types */
+/* MSVC integer suffix types. MinGW already macros these. */
+#ifndef __int64
 typedef int64_t  __int64;
+#endif
+#ifndef __int32
 typedef int32_t  __int32;
+#endif
+#ifndef __int16
 typedef int16_t  __int16;
+#endif
+#ifndef __int8
 typedef int8_t   __int8;
+#endif
 
 /* ============================================================
  * Base integer types (Windows sizes!)

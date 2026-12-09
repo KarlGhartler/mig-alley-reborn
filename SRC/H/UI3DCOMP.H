@@ -47,7 +47,7 @@
 	#error	"Need to include UI.H"
 #endif
 
-#include	"UniqueID.h"
+#include	"uniqueid.h"
 class UI3DPosLists;
 extern	UI3DPosLists	*UI3D_PosLists;
 

@@ -70,7 +70,7 @@ questions about this file may be asked at http://www.simhq.com/
 
 		#include	<stdlib.h>
 		#include	<stdio.h>
-//		#include	"wrapper.h"
+//		#include	"Wrapper.h"
 		#include	"polygon.h"
 		#include	"myerror.h"		
 	

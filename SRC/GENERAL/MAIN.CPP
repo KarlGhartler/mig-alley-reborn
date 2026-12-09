@@ -69,17 +69,17 @@ questions about this file may be asked at http://www.simhq.com/
 //------------------------------------------------------------------------------
 
 #define		F_GRAFIX
-#include	"DOSDefs.H"
-#include	"Files.G"
-#include	"FileMan.h"
+#include	"dosdefs.h"
+#include	"files.g"
+#include	"fileman.h"
 #include	"getset.h"
-#include	"Main.H"
-#include	"UI.h"
+#include	"main.h"
+#include	"ui.h"
 #include	<stdio.h>
 #include	<stdlib.h>
 #include	<systime.h>
 #include	"mymath.h"
-#include	"Analogue.h"
+#include	"analogue.h"
 
 #include	"miles.h"
 //DeadCode ARM 02Aug96 #include	<stdio.h>
@@ -106,7 +106,7 @@ void	TextTest();
 //Old_Code DAW 25Oct95 extern  ImageMap ImageMap;
 
 #include	"worldinc.h"										//ARM 12Aug96
-#include	"uniqueID.h"										//ARM 12Aug96
+#include	"uniqueid.h"										//ARM 12Aug96
 
 #include "winmove.h"											//RDH 25Nov96
 

@@ -16,7 +16,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <unistd.h>
-#include "DPLAY.H"
+#include "dplay.h"
 
 extern "C" HRESULT ma_dplay_create(void** ppv);
 

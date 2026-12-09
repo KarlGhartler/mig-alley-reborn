@@ -1,1 +1,0 @@
-RSTATIC.H

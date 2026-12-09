@@ -81,7 +81,7 @@ questions about this file may be asked at http://www.simhq.com/
 //#include "misscond.h"
 //#include "missbase.h"
 #include	"uniqueid.h"
-#include "Waypoint.h"
+#include "waypoint.h"
 //#include "MissText.h"
 //#include "Static.h"
 
@@ -94,7 +94,7 @@ questions about this file may be asked at http://www.simhq.com/
 //#include "bstream.h"
 #include	"shapenum.g"
 
-//#include "meMain.h"
+//#include "memain.h"
 //#include "About.h"
 //#include "mainevt.h"
 
@@ -118,7 +118,7 @@ questions about this file may be asked at http://www.simhq.com/
 //#include "MissText.h"
 #include	"fileman.h"
 #include	"mymath.h"
-#include	"MonoTxt2.h"
+#include	"monotxt2.h"
 
 //#include "Reserves.h"
 
@@ -127,14 +127,14 @@ MonoText	Mono_Text;
 //#pragma resource "*.dfm"
  int bfieldbeingfilled=1;
 
-//#include "Files.g"
+//#include "files.g"
 //#include "persons2.h"
 //#include "maps.h"
 #include	"myangles.h"
 #include	"makebf.h"
 #include	"bfnumber.h"
 #include	"persons2.h"
-#include 	"meMain.h"
+#include 	"memain.h"
 #include	"mapload.h"
 //#include	"mytime.h"
 
@@ -147,7 +147,7 @@ MonoText	Mono_Text;
 //#include "sqinfo.h"
 //#include "CampPara.h"
 //#include "itemcnt.h"
-#include "intable.h"
+#include "INTABLE.h"
 INTABLE(TMissionEditor::GridConsts);
 LevelDrop Level_Drop[4];
 //---------------------------------------------------------------------------

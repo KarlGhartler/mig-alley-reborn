@@ -69,28 +69,28 @@ questions about this file may be asked at http://www.simhq.com/
 //------------------------------------------------------------------------------
 
 #define INWIN3D
-#include	"DosDefs.h"
+#include	"dosdefs.h"
 #define F_GRAFIX
 #define F_SOUNDS
 #define F_BATTLE
 #include	"files.g"											//PD 23Feb98
-#include	"myError.h"
-#include	"Mytime.h"
+#include	"myerror.h"
+#include	"mytime.h"
 #include	"worldinc.h"
 #include	"landscap.h"
-#include	"migland.h"
+#include	"migLand.h"
 #include	"savegame.h"
 #include 	"missman2.h"										//PD 03Jun97
 #include	"viewsel.h"
 #include	"vertex.h"
-#include	"3ddefs.h"
+#include	"3DDefs.h"
 #include	"3dcode.h"
 #include	<stdio.h>
 #include	"mymath.h"
 #include	"hdata.h"											//PD 26Nov97
 #include	"hardpasm.h"
 #include	"win3d.h"
-#include	"Display.h"
+#include	"display.h"
 #include	"gameset.h"
 #include	"tilemake.h"
 #include "areatype.h"
@@ -120,7 +120,7 @@ inline void ZeroMem(void* pp,ULong ll)
 
 typedef	struct _DirectDraw DirectD,*DirectDP;
 
-#include	"Win3d.h"
+#include	"win3d.h"
 
 #include	"imagemap.g"
 

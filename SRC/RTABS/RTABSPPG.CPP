@@ -63,7 +63,7 @@ questions about this file may be asked at http://www.simhq.com/
 // RTabsPpg.cpp : Implementation of the CRTabsPropPage property page class.
 
 #include "stdafx.h"
-#include "RTabs.h"
+#include "rtabs.h"
 #include "RTabsPpg.h"
 
 #ifdef _DEBUG

@@ -68,7 +68,7 @@ questions about this file may be asked at http://www.simhq.com/
 //Description    Vesa Bios Extensions: 1 pseudoscreen
 //------------------------------------------------------------------------------
 #include	"Wrapper.h"
-#include	"Hardpasm.h"
+#include	"hardpasm.h"
 
 void	Display::XX_SetGraphicsMode()
 {

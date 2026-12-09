@@ -70,9 +70,9 @@ questions about this file may be asked at http://www.simhq.com/
 
 #include	<stdlib.h>
 
-#include	"DOSDefs.H"
-//DeadCode DAW 15Apr96 #include	"Screen.H"
-#include	"GetSet.H"
+#include	"dosdefs.h"
+//DeadCode DAW 15Apr96 #include	"screen.h"
+#include	"getset.h"
 #include	"keytest.h"
 #include	"fileman.h"
 

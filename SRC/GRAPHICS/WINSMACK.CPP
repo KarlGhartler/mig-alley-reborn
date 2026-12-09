@@ -69,9 +69,9 @@ questions about this file may be asked at http://www.simhq.com/
 // getfreediskspace
 //------------------------------------------------------------------------------
 
-#include	"DosDefs.h"
-#include	"Display.h"
-#include	"myError.h"
+#include	"dosdefs.h"
+#include	"display.h"
+#include	"myerror.h"
 #include	"smack.h"
 #include	"fileman.h"
 #include	"worldinc.h"										//RJS 24Mar99

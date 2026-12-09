@@ -65,11 +65,11 @@ questions about this file may be asked at http://www.simhq.com/
 #define F_BATTLE
 
 #include "stdafx.h"
-#include "RTabs.h"
+#include "rtabs.h"
 #include "RTabsCtl.h"
 #include "RTabsPpg.h"
 #include "messages.h"
-#include "FileMan.h"
+#include "fileman.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW

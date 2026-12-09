@@ -1,0 +1,4 @@
+#ifndef MA_WIN32_NETINET_TCP_H
+#define MA_WIN32_NETINET_TCP_H
+#define TCP_NODELAY 1
+#endif

@@ -65,7 +65,7 @@ questions about this file may be asked at http://www.simhq.com/
 #pragma hdrstop
 
 #include "MissText.h"
-#include "Memain.h"
+#include "memain.h"
 
 //#include "mecamp.h"
 //---------------------------------------------------------------------------

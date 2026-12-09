@@ -66,7 +66,7 @@ questions about this file may be asked at http://www.simhq.com/
 #define F_COMMON
 
 #include "stdafx.h"
-#include "REdtBt.h"
+#include "redtbt.h"
 #include "REdtBtC.h"
 #include "REdtBtP.h"
 #include "messages.h"

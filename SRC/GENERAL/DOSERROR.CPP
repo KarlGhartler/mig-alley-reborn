@@ -73,17 +73,17 @@ questions about this file may be asked at http://www.simhq.com/
 #include	<stdarg.h>
 #include	<conio.h>										//pd 01Nov95
 #include	<dos.h>										//pd 01Nov95
-#include	"DosDefs.h"
-//DeadCode DAW 01Mar96 #include	"Files.g"
+#include	"dosdefs.h"
+//DeadCode DAW 01Mar96 #include	"files.g"
 #include	"Palette.h"
 //DeadCode DAW 15Apr96 #include	"screen.h"
-#include	"wrapper.h"
+#include	"Wrapper.h"
 #include	"myerror.h"
 //DeadCode DAW 19Mar96 #include	"getset.h"
-#include	"myAngles.H"	
+#include	"myangles.h"	
 
-#include	"WorldInc.H"
-#include	"World.h"
+#include	"worldinc.h"
+#include	"world.h"
 
 #include	"main.h"
 

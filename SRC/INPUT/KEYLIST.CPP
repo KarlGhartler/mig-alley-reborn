@@ -67,9 +67,9 @@ questions about this file may be asked at http://www.simhq.com/
 #include	<dos.h>
 #include <stdio.h>
 //#include	"stdafx.h"
-#include	"DosDefs.h"
+#include	"dosdefs.h"
 
-#include	"Files.g"
+#include	"files.g"
 #include	"fileman.h"
 
 #include	"hardpasm.h"										//ARM 04Jun96

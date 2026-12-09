@@ -88,16 +88,16 @@ questions about this file may be asked at http://www.simhq.com/
 //				I need a mechanism which allows this to be controlled.
 //				I think this definitely means using #defines.
 //------------------------------------------------------------------------------
-#include	"DosDefs.h"
+#include	"dosdefs.h"
 #include	"iostream.h"
 #include	"text.h"
 #include	"files.g"
-#include	"Makebf.h"
+#include	"makebf.h"
 #include	"textref.h"
-#include	"Persons2.h"
+#include	"persons2.h"
 #include	"viewsel.h"
 #include	"transite.h"										//PD 29Apr96
-#include	"Miles.h"
+#include	"miles.h"
 
 #include "globals.h"
 #include "strings.h"

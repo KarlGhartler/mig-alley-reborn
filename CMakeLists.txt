@@ -23,8 +23,13 @@
 cmake_minimum_required(VERSION 3.16)
 
 # Load-bearing: must be set BEFORE project() enables the ASM_NASM language,
-# otherwise nasm is invoked without `-f elf32` and emits 64-bit objects.
-set(CMAKE_ASM_NASM_OBJECT_FORMAT elf32)
+# otherwise nasm is invoked without an object format and emits 64-bit objects.
+# A Windows toolchain (cmake/mingw-i686.cmake) sets CMAKE_SYSTEM_NAME first.
+if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
+    set(CMAKE_ASM_NASM_OBJECT_FORMAT win32)
+else()
+    set(CMAKE_ASM_NASM_OBJECT_FORMAT elf32)
+endif()
 
 project(MigAlley CXX ASM_NASM)
 
@@ -51,8 +56,8 @@ option(MA_ASAN "AddressSanitizer diagnostic build (mirrors ASAN=1 port/rebuild.s
 add_library(ma_flags INTERFACE)
 
 target_compile_options(ma_flags INTERFACE
-    $<$<COMPILE_LANGUAGE:C,CXX>:-m32>
-    $<$<COMPILE_LANGUAGE:C,CXX>:-fno-pie>
+    $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<NOT:$<BOOL:${WIN32}>>>:-m32>
+    $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<NOT:$<BOOL:${WIN32}>>>:-fno-pie>
     $<$<COMPILE_LANGUAGE:C,CXX>:-fpermissive>
     $<$<COMPILE_LANGUAGE:C,CXX>:-fno-strict-aliasing>
     # The engine uses the MSVC idiom of passing *(T*)NULL and testing `if (&ref)`
@@ -81,6 +86,11 @@ target_compile_definitions(ma_flags INTERFACE
 # -ISRC/R<xxx> directories are appended AFTER these on the individual OCX
 # targets (see ma_ocx_target below), exactly as rebuild.sh appends $inc.
 target_include_directories(ma_flags INTERFACE ${MA_SRC}/compat ${MA_SRC}/H ${MA_SRC}/MFC)
+# Windows: POSIX shims (mmap, BSD sockets, fnmatch, setenv) must be searched
+# before the MinGW headers. The compat layer is still the Win32 stand-in.
+if(WIN32)
+    target_include_directories(ma_flags BEFORE INTERFACE ${MA_ROOT}/port/win32/include)
+endif()
 
 if(MA_ASAN)
     target_compile_options(ma_flags INTERFACE
@@ -164,9 +174,9 @@ target_link_libraries(ma_obj PRIVATE ma_flags)
 # ---------------------------------------------------------------------------
 ma_read_list(SA_OK sa_ok.txt)
 ma_resolve(MA_OBJ2_SRC ${SA_OK}
-    SRC/MODEL/ACMAI.CPP    SRC/MOVECODE/AUTOMOVE.CPP SRC/MODEL/CDATMOS.CPP
-    SRC/MODEL/CDF94A.CPP   SRC/3D/IMAGEMAP.CPP
-    SRC/INPUT/KEYSTUB.CPP  SRC/MISSMAN/MISSINIT.CPP  SRC/MISSMAN/NODEREV.CPP)
+    SRC/MODEL/Acmai.cpp    SRC/MOVECODE/Automove.cpp SRC/MODEL/CDATMOS.CPP
+    SRC/MODEL/CDF94A.CPP   SRC/3D/Imagemap.cpp
+    SRC/INPUT/Keystub.cpp  SRC/MISSMAN/Missinit.cpp  SRC/MISSMAN/NODEREV.CPP)
 add_library(ma_obj2 OBJECT ${MA_OBJ2_SRC})
 target_link_libraries(ma_obj2 PRIVATE ma_flags)
 
@@ -184,7 +194,7 @@ target_compile_options(ma_debrief PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${MA_MFC_PRE
 
 # objmfc/ — MFC fragments, batch 1 (per-fragment "approach B" compile).
 ma_read_list(MFC_OK mfc_ok.txt)
-ma_resolve(MA_MFC_SRC ${MFC_OK} SRC/MFC/FULLPANE.CPP)
+ma_resolve(MA_MFC_SRC ${MFC_OK} SRC/MFC/Fullpane.cpp)
 add_library(ma_mfc OBJECT ${MA_MFC_SRC})
 target_link_libraries(ma_mfc PRIVATE ma_flags)
 target_compile_options(ma_mfc PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${MA_MFC_PRELUDE}>)
@@ -194,7 +204,7 @@ target_compile_options(ma_mfc PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${MA_MFC_PRELUDE
 # SRC/MFC/ — ma_resolve() does that. Skipping them silently breaks the link with
 # `RDialog::ChildDialClosed` undefined.
 ma_read_list(MFC2_OK mfc2_ok.txt)
-ma_resolve(MA_MFC2_SRC ${MFC2_OK} LISTBX.CPP MSCTLBR.CPP)
+ma_resolve(MA_MFC2_SRC ${MFC2_OK} listbx.cpp msctlbr.cpp)
 add_library(ma_mfc2 OBJECT ${MA_MFC2_SRC})
 target_link_libraries(ma_mfc2 PRIVATE ma_flags)
 target_compile_options(ma_mfc2 PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${MA_MFC_PRELUDE}>)
@@ -220,13 +230,13 @@ function(ma_ocx_target name incdir)
 endfunction()
 
 ma_ocx_target(ma_ole       RLISTBOX SRC/compat/ma_olecontrol.cpp SRC/RLISTBOX/RLISTBXC.CPP
-                                    SRC/RLISTBOX/RSCRLBAR.CPP    SRC/RLISTBOX/PICTURE.CPP)
+                                    SRC/RLISTBOX/rscrlbar.cpp    SRC/RLISTBOX/picture.cpp)
 ma_ocx_target(ma_olestatic RSTATIC  SRC/compat/ma_olestatic.cpp  SRC/RSTATIC/RSTATICC.CPP)
-ma_ocx_target(ma_olebutton RBUTTON  SRC/compat/ma_olebutton.cpp  SRC/RBUTTON/RBUTTONC.CPP)
+ma_ocx_target(ma_olebutton RBUTTON  SRC/compat/ma_olebutton.cpp  SRC/RBUTTON/rbuttonc.cpp)
 ma_ocx_target(ma_oleradio  RRADIO   SRC/compat/ma_oleradio.cpp   SRC/RRADIO/RRADIOC.CPP)   # S136 (PO-28)
 ma_ocx_target(ma_olescroll RSCRLBAR SRC/compat/ma_olescroll.cpp  SRC/RSCRLBAR/RSCRLBRC.CPP) # S140
 ma_ocx_target(ma_olespin   RSPINBUT SRC/compat/ma_olespin.cpp    SRC/RSPINBUT/RSPINBTC.CPP) # S170
-ma_ocx_target(ma_olecombo  RCOMBO   SRC/compat/ma_olecombo.cpp   SRC/RCOMBO/RCOMBOC.CPP)
+ma_ocx_target(ma_olecombo  RCOMBO   SRC/compat/ma_olecombo.cpp   SRC/RCOMBO/rcomboc.cpp)
 ma_ocx_target(ma_oleedit   REDIT    SRC/compat/ma_oleedit.cpp    SRC/REDIT/REDITCTL.CPP)
 ma_ocx_target(ma_oleredtbt REDTBT   SRC/compat/ma_oleredtbt.cpp  SRC/REDTBT/REDTBTC.CPP)
 ma_ocx_target(ma_oletabs   RTABS    SRC/compat/ma_oletabs.cpp    SRC/RTABS/RTABSCTL.CPP)
@@ -257,37 +267,68 @@ add_executable(wmig
 set_target_properties(wmig PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}
     LINKER_LANGUAGE CXX)
-target_link_options(wmig PRIVATE -m32 -no-pie -Wl,--allow-multiple-definition)
+if(WIN32)
+    # i686 MinGW is already 32-bit. -no-pie is an ELF flag and is not passed here.
+    target_link_options(wmig PRIVATE -Wl,--allow-multiple-definition)
+else()
+    target_link_options(wmig PRIVATE -m32 -no-pie -Wl,--allow-multiple-definition)
+endif()
 if(MA_ASAN)
     target_link_options(wmig PRIVATE -fsanitize=address)
 endif()
-# S201: X11 for the non-fatal X error handler (bob_video.cpp). Xlib's default handler calls
-# exit(), which ran the static destructors over a half-built 3D world and crashed there -- the
-# "gun camera on -> 3D screen -> crash" the PO hit. SDL already pulls X11 in; we now name it.
-target_link_libraries(wmig PRIVATE SDL2 GL openal fluidsynth pthread m X11)
-
-# E1: headless Smacker decode check (the gate compares it against ffprobe)
-# E1: the decoder core is built on its own, with plain system flags (the game objects' compat
-# include set shadows the libav headers), and linked into both the game and the headless check.
-# wmig is i386. The box has the i386 libav RUNTIME (libavcodec62:i386 etc.) but no i386 -dev, so
-# link the versioned .so files by absolute path and take the headers from the amd64 -dev package
-# (same 8.0.1 release; the headers are arch-neutral). The AppImage bundler follows ldd, so the
-# i386 libav libraries ride along like every other dependency.
-add_library(ma_smack_core STATIC SRC/compat/ma_smack_core.cpp)
-# -idirafter as a raw flag: CMake drops /usr/include/x86_64-linux-gnu from -I as an "implicit"
-# dir of the host compiler, yet gcc -m32 no longer searches it -- so add it last, explicitly.
-target_compile_options(ma_smack_core PRIVATE -m32 -idirafter /usr/include/x86_64-linux-gnu)
-foreach(l avformat avcodec swresample avutil)
-    file(GLOB MA_LIB_${l} /usr/lib/i386-linux-gnu/lib${l}.so.[0-9]*)
-    list(GET MA_LIB_${l} 0 MA_LIB_${l}_ONE)
-    target_link_libraries(ma_smack_core PUBLIC ${MA_LIB_${l}_ONE})
-endforeach()
-target_link_libraries(wmig PRIVATE ma_smack_core)
-add_executable(smacktest SRC/compat/ma_smack_test.cpp)
-target_compile_options(smacktest PRIVATE -m32)
-target_link_options(smacktest PRIVATE -m32)
-target_include_directories(smacktest PRIVATE SRC/compat)
-target_link_libraries(smacktest PRIVATE ma_smack_core)
+if(WIN32)
+    # Phase 1 links SDL2 + OpenAL. FluidSynth and libav are not required to link;
+    # music and Smacker decode stay silent until those libraries are wired in.
+    set_source_files_properties(SRC/compat/ma_music.cpp PROPERTIES COMPILE_DEFINITIONS MA_NO_FLUIDSYNTH)
+    if(NOT MA_SDL2_ROOT)
+        message(FATAL_ERROR "Windows build needs -DMA_SDL2_ROOT=<SDL2 mingw prefix>")
+    endif()
+    if(NOT MA_OPENAL_ROOT)
+        message(FATAL_ERROR "Windows build needs -DMA_OPENAL_ROOT=<OpenAL Soft prefix>")
+    endif()
+    target_include_directories(ma_flags INTERFACE
+        ${MA_SDL2_ROOT}/include
+        ${MA_OPENAL_ROOT}/include)
+    target_link_directories(wmig PRIVATE ${MA_SDL2_ROOT}/lib ${MA_OPENAL_ROOT}/lib)
+    # SDL2main renames main -> SDL_main and supplies WinMain. OpenAL32 is the
+    # import library name OpenAL Soft installs for MinGW.
+    target_link_libraries(wmig PRIVATE mingw32 SDL2main SDL2 opengl32 OpenAL32 ws2_32 winmm pthread)
+    add_library(ma_smack_core STATIC SRC/compat/ma_smack_stub.cpp)
+    target_include_directories(ma_smack_core PUBLIC SRC/compat)
+    target_link_libraries(wmig PRIVATE ma_smack_core)
+    add_library(ma_win32_posix STATIC port/win32/posix_win.cpp)
+    # This TU calls the real Win32/Winsock ABI, so it must NOT inherit -fpack-struct=1.
+    target_compile_options(ma_win32_posix PRIVATE -fpermissive)
+    target_link_libraries(ma_win32_posix PUBLIC ws2_32)
+    target_link_libraries(wmig PRIVATE ma_win32_posix)
+    foreach(dll SDL2.dll OpenAL32.dll)
+        if(EXISTS ${MA_SDL2_ROOT}/bin/${dll})
+            add_custom_command(TARGET wmig POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    ${MA_SDL2_ROOT}/bin/${dll} $<TARGET_FILE_DIR:wmig>)
+        elseif(EXISTS ${MA_OPENAL_ROOT}/bin/${dll})
+            add_custom_command(TARGET wmig POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    ${MA_OPENAL_ROOT}/bin/${dll} $<TARGET_FILE_DIR:wmig>)
+        endif()
+    endforeach()
+else()
+    # S201: X11 for the non-fatal X error handler (bob_video.cpp).
+    target_link_libraries(wmig PRIVATE SDL2 GL openal fluidsynth pthread m X11)
+    add_library(ma_smack_core STATIC SRC/compat/ma_smack_core.cpp)
+    target_compile_options(ma_smack_core PRIVATE -m32 -idirafter /usr/include/x86_64-linux-gnu)
+    foreach(l avformat avcodec swresample avutil)
+        file(GLOB MA_LIB_${l} /usr/lib/i386-linux-gnu/lib${l}.so.[0-9]*)
+        list(GET MA_LIB_${l} 0 MA_LIB_${l}_ONE)
+        target_link_libraries(ma_smack_core PUBLIC ${MA_LIB_${l}_ONE})
+    endforeach()
+    target_link_libraries(wmig PRIVATE ma_smack_core)
+    add_executable(smacktest SRC/compat/ma_smack_test.cpp)
+    target_compile_options(smacktest PRIVATE -m32)
+    target_link_options(smacktest PRIVATE -m32)
+    target_include_directories(smacktest PRIVATE SRC/compat)
+    target_link_libraries(smacktest PRIVATE ma_smack_core)
+endif()
 
 # Convenience: `ninja install-wmig` drops the binary where rebuild.sh puts it,
 # so the existing port/*.sh harnesses (asan_all.sh, stress_launch.sh, ...) which

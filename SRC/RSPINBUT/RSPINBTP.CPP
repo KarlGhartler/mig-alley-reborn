@@ -63,7 +63,7 @@ questions about this file may be asked at http://www.simhq.com/
 // RSpinButPpg.cpp : Implementation of the CRSpinButPropPage property page class.
 
 #include "stdafx.h"
-#include "RSpinBut.h"
+#include "rspinbut.h"
 #include "RSpinBtP.h"
 
 #ifdef _DEBUG

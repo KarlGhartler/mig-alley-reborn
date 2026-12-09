@@ -63,7 +63,7 @@ questions about this file may be asked at http://www.simhq.com/
 // REdtBtPpg.cpp : Implementation of the CREdtBtPropPage property page class.
 
 #include "stdafx.h"
-#include "REdtBt.h"
+#include "redtbt.h"
 #include "REdtBtP.h"
 
 #ifdef _DEBUG

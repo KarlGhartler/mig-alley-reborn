@@ -27,6 +27,13 @@
 #include <fcntl.h>
 #include <dirent.h>
 #include <sys/stat.h>
+#ifndef S_IFDIR
+#define S_IFMT 0170000
+#define S_IFDIR 0040000
+#endif
+#ifndef S_ISDIR
+#define S_ISDIR(m) (((m) & S_IFMT) == S_IFDIR)
+#endif
 #include <fnmatch.h>
 /* pthread.h MUST be inside the pack(8) region for the same reason as struct stat:
    the path-cache mutex is filled in by glibc with the NATIVE pthread_mutex_t layout,
@@ -333,7 +340,7 @@ extern "C" FILE *fopen_nocase(const char *filepath, const char *mode) {
 	if (resolve_nocase(filepath, resolved, sizeof(resolved)) == 0) {
 		if (trace) fprintf(stderr, "[fopen] OK   [%s] (%s) -> %s\n", filepath, mode, resolved);
 		struct stat st;
-		if (stat(resolved, &st) == 0 && S_ISDIR(st.st_mode)) return NULL;
+		if (stat(resolved, &st) == 0 && ((st.st_mode & 0170000) == 0040000)) return NULL;
 		return fopen(resolved, mode);
 	}
 	/* dial640 -> dial800 fallback (read paths only) */
@@ -341,7 +348,7 @@ extern "C" FILE *fopen_nocase(const char *filepath, const char *mode) {
 		char alt[2048];
 		if (redirect_dial640(filepath, alt, sizeof(alt)) && resolve_nocase(alt, resolved, sizeof(resolved)) == 0) {
 			if (trace) fprintf(stderr, "[fopen] OK   [%s] -> dial800 -> %s\n", filepath, resolved);
-			struct stat st; if (stat(resolved, &st) == 0 && S_ISDIR(st.st_mode)) return NULL;
+			struct stat st; if (stat(resolved, &st) == 0 && ((st.st_mode & 0170000) == 0040000)) return NULL;
 			return fopen(resolved, mode);
 		}
 	}
@@ -371,7 +378,7 @@ static void fill_finddata(BOB_FIND_CTX *ctx, const char *name, struct _finddata_
 	char full[2048]; snprintf(full, sizeof(full), "%s/%s", ctx->dirPath, name);
 	struct stat st;
 	if (stat(full, &st) == 0) {
-		out->attrib = S_ISDIR(st.st_mode) ? _A_SUBDIR : _A_NORMAL;
+		out->attrib = ((st.st_mode & 0170000) == 0040000) ? _A_SUBDIR : _A_NORMAL;
 		out->size = (unsigned long)st.st_size;
 		out->time_write = (long)st.st_mtime; out->time_access = (long)st.st_atime; out->time_create = (long)st.st_ctime;
 	}
@@ -509,7 +516,7 @@ static void fill_find32(BOB_FIND_CTX *ctx, const char *name, LPWIN32_FIND_DATAA 
 	char full[2048]; snprintf(full, sizeof(full), "%s/%s", ctx->dirPath, name);
 	struct stat st;
 	if (stat(full, &st) == 0) {
-		out->dwFileAttributes = S_ISDIR(st.st_mode) ? 0x10 /*FILE_ATTRIBUTE_DIRECTORY*/ : 0x80 /*NORMAL*/;
+		out->dwFileAttributes = ((st.st_mode & 0170000) == 0040000) ? 0x10 /*FILE_ATTRIBUTE_DIRECTORY*/ : 0x80 /*NORMAL*/;
 		out->nFileSizeLow = (DWORD)st.st_size;
 	}
 }

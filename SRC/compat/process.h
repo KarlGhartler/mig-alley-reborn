@@ -1,6 +1,25 @@
-/* FreeFalcon Linux Port - process.h compatibility */
-#ifndef FF_COMPAT_PROCESS_H
-#define FF_COMPAT_PROCESS_H
+/* FreeFalcon Linux Port - process.h compatibility.
+   On Windows, pthread.h and unistd.h include <process.h> and must see the
+   CRT header only. The _beginthread shim loads when MA_LOAD_PROCESS_SHIM
+   is set (compat/windows.h does that after the C library is finished). */
+#ifndef FF_COMPAT_PROCESS_CRT
+#define FF_COMPAT_PROCESS_CRT
+#if defined(_WIN32)
+/* Keep the CRT symbols from colliding with the pthread shim below. */
+#define _beginthread     ma_crt_beginthread
+#define _beginthreadex   ma_crt_beginthreadex
+#define _endthread       ma_crt_endthread
+#define _endthreadex     ma_crt_endthreadex
+#include_next <process.h>
+#undef _beginthread
+#undef _beginthreadex
+#undef _endthread
+#undef _endthreadex
+#endif
+#endif
+#if !defined(_WIN32) || defined(MA_LOAD_PROCESS_SHIM)
+#ifndef FF_COMPAT_PROCESS_SHIM
+#define FF_COMPAT_PROCESS_SHIM
 #ifdef FF_LINUX
 
 #include "compat_types.h"
@@ -81,4 +100,5 @@ static inline void _endthreadex(unsigned retval) { (void)retval; pthread_exit(NU
 #endif
 
 #endif /* FF_LINUX */
-#endif /* FF_COMPAT_PROCESS_H */
+#endif /* FF_COMPAT_PROCESS_SHIM */
+#endif /* load shim */

@@ -1,0 +1,50 @@
+name: windows-i686
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: MinGW i686 toolchain
+        run: sudo apt-get update && sudo apt-get install -y g++-mingw-w64-i686 nasm cmake ninja-build
+
+      - name: SDL2 MinGW development files
+        run: |
+          curl -fsSL -o sdl.tgz -L https://github.com/libsdl-org/SDL/releases/download/release-2.32.8/SDL2-devel-2.32.8-mingw.tar.gz
+          tar -xzf sdl.tgz
+
+      - name: OpenAL Soft for i686 MinGW
+        run: |
+          curl -fsSL -o openal.tgz -L https://github.com/kcat/openal-soft/archive/refs/tags/1.24.3.tar.gz
+          tar -xzf openal.tgz
+          cmake -S openal-soft-1.24.3 -B openal-build -G Ninja \
+            -DCMAKE_SYSTEM_NAME=Windows \
+            -DCMAKE_SYSTEM_PROCESSOR=i686 \
+            -DCMAKE_C_COMPILER=i686-w64-mingw32-gcc-posix \
+            -DCMAKE_CXX_COMPILER=i686-w64-mingw32-g++-posix \
+            -DCMAKE_RC_COMPILER=i686-w64-mingw32-windres \
+            -DCMAKE_INSTALL_PREFIX="$PWD/openal-i686" \
+            -DALSOFT_UTILS=OFF -DALSOFT_EXAMPLES=OFF -DALSOFT_TESTS=OFF
+          ninja -C openal-build install
+
+      - name: Configure and build wmig.exe
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-i686.cmake \
+            -DMA_SDL2_ROOT="$PWD/SDL2-2.32.8/i686-w64-mingw32" \
+            -DMA_OPENAL_ROOT="$PWD/openal-i686"
+          ninja -C build
+
+      - name: Upload the Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: wmig-win32
+          path: |
+            build/wmig.exe
+            build/SDL2.dll
+            build/OpenAL32.dll

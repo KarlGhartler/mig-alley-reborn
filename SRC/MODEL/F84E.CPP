@@ -72,7 +72,7 @@ questions about this file may be asked at http://www.simhq.com/
 //DeadCode ARM 03Nov97 #include "worldinc.h"
 //DeadCode ARM 03Nov97 #include "modvec.h"
 //DeadCode ARM 03Nov97 #include "model.h"
-//DeadCode ARM 03Nov97 //#include "animdata.h"
+//DeadCode ARM 03Nov97 //#include "AnimData.h"
 //DeadCode ARM 03Nov97 
 //DeadCode ARM 03Nov97 
 //DeadCode ARM 03Nov97 void F84E_Setup (AirStrucPtr const ControlledAC)

@@ -63,7 +63,7 @@ questions about this file may be asked at http://www.simhq.com/
 // RSpltBarCtl.cpp : Implementation of the CRSpltBarCtrl ActiveX Control class.
 
 #include "stdafx.h"
-#include "RSpltBar.h"
+#include "rspltbar.h"
 #include "RSpltBC.h"
 #include "RSpltBP.h"
 

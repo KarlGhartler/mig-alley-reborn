@@ -13,6 +13,10 @@
      <P>HEADTRACK_SIGNS=y,p,r +1/-1 per axis (default 1,1,1); opentrack's own per-axis "invert" does the same
      <P>TRACE_HEADTRACK=1     one pose line per second
    This file is identical in ~/ma and ~/bob. */
+#if defined(_WIN32)
+extern "C" int ma_fcntl(int fd, int cmd, ...);
+#define fcntl ma_fcntl
+#endif
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>

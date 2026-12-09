@@ -60,7 +60,7 @@
 questions about this file may be asked at http://www.simhq.com/
 */
 
-#include "Dosdefs.h"
+#include "dosdefs.h"
 
 
 

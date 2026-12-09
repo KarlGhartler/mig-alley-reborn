@@ -67,7 +67,7 @@ questions about this file may be asked at http://www.simhq.com/
 
 #include "./CntrItem.cpp"
 #include "./Fullpane.cpp"
-#include "../Input/Keystub.cpp"
+#include "../INPUT/Keystub.cpp"
 #include "./MainFrm.cpp"
 #ifndef	MIG_DEMO_VER
 	#include "./Maintbar.cpp"

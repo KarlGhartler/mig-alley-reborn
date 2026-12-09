@@ -63,7 +63,7 @@ questions about this file may be asked at http://www.simhq.com/
 // REditCtl.cpp : Implementation of the CREditCtrl ActiveX Control class.
 
 #include "stdafx.h"
-#include "REdit.h"
+#include "redit.h"
 #include "REditCtl.h"
 #include "REditPpg.h"
 #include "messages.h"

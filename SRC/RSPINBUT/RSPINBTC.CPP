@@ -66,7 +66,7 @@ questions about this file may be asked at http://www.simhq.com/
 //DeadCode RDH 28Feb99 #define F_SOUNDS
 #define F_BATTLE
 #include "stdafx.h"
-#include "RSpinBut.h"
+#include "rspinbut.h"
 #include "RSpinBtC.h"
 #include "RSpinBtP.h"
 #include "fileman.h"

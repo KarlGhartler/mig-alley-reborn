@@ -79,14 +79,14 @@ questions about this file may be asked at http://www.simhq.com/
 #include	"mymath.h"
 #include	"fileman.h"
 #include	"mscdex.h"
-#include	"myAngles.h"
+#include	"myangles.h"
 #include	"worldinc.h"
 #include	"world.h"
 #include	"main.h"
-#include	"Mytime.h"
+#include	"mytime.h"
 #include	<new.h>
 #define		SPECIAL_KEYMAPS	FALSE
-#include	"Keytest.h"
+#include	"keytest.h"
 
 extern 		Error 		_Error;
 extern 		MathLib		Math_Lib;

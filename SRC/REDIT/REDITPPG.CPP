@@ -63,7 +63,7 @@ questions about this file may be asked at http://www.simhq.com/
 // REditPpg.cpp : Implementation of the CREditPropPage property page class.
 
 #include "stdafx.h"
-#include "REdit.h"
+#include "redit.h"
 #include "REditPpg.h"
 
 #ifdef _DEBUG

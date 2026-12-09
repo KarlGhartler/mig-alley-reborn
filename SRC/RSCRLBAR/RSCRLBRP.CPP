@@ -63,7 +63,7 @@ questions about this file may be asked at http://www.simhq.com/
 // RScrlBarPpg.cpp : Implementation of the CRScrlBarPropPage property page class.
 
 #include "stdafx.h"
-#include "RScrlBar.h"
+#include "rscrlbar.h"
 #include "RScrlBrP.h"
 
 #ifdef _DEBUG

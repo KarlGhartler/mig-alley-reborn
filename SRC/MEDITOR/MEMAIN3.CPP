@@ -85,7 +85,7 @@ questions about this file may be asked at http://www.simhq.com/
 //#include "misscond.h"
 //#include "missbase.h"
 #include	"uniqueid.h"
-#include "Waypoint.h"
+#include "waypoint.h"
 //#include "MissText.h"
 #include "Static.h"
 #include	"stdio.h"
@@ -108,7 +108,7 @@ questions about this file may be asked at http://www.simhq.com/
 #include	"myangles.h"
 #include	"bfnumber.h"
 #include	"persons2.h"
-#include 	"meMain.h"
+#include 	"memain.h"
 #include	"monotxt2.h"
 
 

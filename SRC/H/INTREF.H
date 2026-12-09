@@ -11,7 +11,7 @@
 #define	DEFAULT_INTREF 0
 
 #include	"dosdefs.h"
-//TempCode MGA 18Jan96 #include	"TEXT.G"
+//TempCode MGA 18Jan96 #include	"text.g"
 #include	"enumbits.m"
 //TempCode MGA 18Jan96 #include 	"textref.h"
 

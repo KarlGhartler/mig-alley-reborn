@@ -68,10 +68,10 @@ questions about this file may be asked at http://www.simhq.com/
 //Description    Nasty horid memory block management
 //------------------------------------------------------------------------------
 
-#include	"DOSDEFS.H"
+#include	"dosdefs.h"
 #define	TRACING	1
-#include	"Mathasm.H"
-#include	"fileman.H"
+#include	"mathasm.h"
+#include	"fileman.h"
 #include <malloc.h>
 #include	"monotxt.h"
 #include	"stdio.h"											//ARM 10Dec96

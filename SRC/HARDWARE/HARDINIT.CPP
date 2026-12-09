@@ -76,12 +76,12 @@ questions about this file may be asked at http://www.simhq.com/
 #include	<dos.h>
 
 #define	F_GRAFIX
-#include	"DosDefs.H"
-#include "Palette.H"
+#include	"dosdefs.h"
+#include "Palette.h"
 #define	F_BATTLE
 #define	F_GRAFIX
-#include	"Display.H"
-#include	"myError.h"
+#include	"display.h"
+#include	"myerror.h"
 #include	"hardpasm.h"
 #include	"polygon.h"
 extern	"C"	void		ASM_SetPalette(char *);

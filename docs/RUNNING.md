@@ -1,0 +1,106 @@
+# Running the Windows build
+
+`wmig.exe` is a 32-bit Windows program. It does not contain the game. It
+reads the install you already have and does not write into that folder
+except for the save and config files the original game writes when you
+save or change preferences. Copy the exe beside nothing in the install:
+leave the install where it is and point the program at it.
+
+## What you need
+
+- Your MiG Alley install, patched to 1.23, with BDG 0.85F applied.
+  The folder this project was set up for is:
+
+  `E:\GAMES\90s flight sims\Mig Alley\mig`
+
+  That folder is the one that contains `Mig.exe`, `bfields`, `landscap`,
+  and the squadrons. The program reads `Mig.exe` for dialog and bitmap
+  resources. It does not run `Mig.exe`.
+
+- `wmig.exe`, `SDL2.dll`, and `OpenAL32.dll` from the CI artifact
+  `wmig-win32`, or from a local build (below). Keep those three files
+  together. They can live in any directory that is not the game install.
+
+Music is silent in this build. The Miles sample path is OpenAL, so sound
+effects play. Smacker intros are skipped. Neither change touches the
+flight model.
+
+## Point it at the install
+
+The engine treats the process current directory as the game directory.
+From a command prompt:
+
+```bat
+cd /d "E:\GAMES\90s flight sims\Mig Alley\mig"
+"C:\path\to\wmig.exe"
+```
+
+If `Mig.exe` or a `bfields` directory is in the current directory, the
+program stays there and starts.
+
+You can also leave the current directory alone and set the game folder
+explicitly. `BOB_GAME_DIR` is the name the port already uses:
+
+```bat
+set BOB_GAME_DIR=E:\GAMES\90s flight sims\Mig Alley\mig
+"C:\path\to\wmig.exe"
+```
+
+A shortcut can set "Start in" to the mig folder and the target to the
+full path of `wmig.exe`. The install itself is not modified to create
+that shortcut.
+
+These still work, and they override the current directory:
+
+| Variable | Effect |
+|---|---|
+| `BOB_GAME_DIR` | Exact path of the mig folder. |
+| `BOB_DRIVE_C` | A Wine-style drive root; the program then uses `<that>\rowan\mig`. |
+| `BOB_NO_RUN=1` | Load and link, do not enter the game. |
+| `MA_NO_AUDIO=1` | No OpenAL output. |
+
+Do not copy `wmig.exe` over `Mig.exe`. The resource loader opens `Mig.exe`
+by that name from the game directory.
+
+## Build it yourself
+
+The toolchain is MinGW-w64 i686 with the POSIX thread model, CMake, Ninja,
+and NASM. On Windows, MSYS2's `mingw-w64-i686-toolchain` is the closest
+match. On Linux the same compilers cross-build the exe. Visual Studio
+cannot check this tree out onto a normal case-insensitive directory
+without extra work; the CI build is the cross-compile below, which is
+what produced `wmig.exe`.
+
+From the repository root, after installing SDL 2.32.8 for i686 MinGW and
+OpenAL Soft 1.24.3 for the same triplet:
+
+```bat
+cmake -S . -B build -G Ninja ^
+  -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-i686.cmake ^
+  -DMA_SDL2_ROOT=C:\libs\SDL2-2.32.8\i686-w64-mingw32 ^
+  -DMA_OPENAL_ROOT=C:\libs\openal-i686
+ninja -C build
+```
+
+`build\wmig.exe` is the program. The build also copies `SDL2.dll` and
+`OpenAL32.dll` next to it.
+
+`-m32` is not required: `i686-w64-mingw32-g++` is already a 32-bit
+compiler. Do not switch this build to x64. The reasons are in
+`docs/ROADMAP.md`.
+
+## Rowan behaviour switches
+
+These default to Rowan's 1999/2001 values. Set them only when you want
+the linux-port alternative:
+
+| Variable | Off (default) | On |
+|---|---|---|
+| `MA_F86E_ALLFLYING_MACH=1` | F-86E Mach fade 0.85 / 0.97 | No Mach fade (8 / 9) |
+| `MA_MIG15_PLACARD_MACH=1` | MiG-15 Mach fade 0.3 / 0.9 | Placard fade 0.86 / 0.96 |
+| `MA_ACL_HERO=on` | Rowan's ACM for fighters | Compiled-in doctrine for every fighter |
+| `MA_SHAW=1` | Rowan's manoeuvre choice | Shaw / period manoeuvre layer |
+| `MA_AI_HUNT=1` | Threat and aggression start at 0 | UN fighters start hunting |
+
+`MA_SIM_TICK_MS` exists in the port and must stay unset. The sim step is
+20 ms. Changing it changes the flight model.

@@ -86,10 +86,10 @@ questions about this file may be asked at http://www.simhq.com/
 #include	"mymath.h"
 #include	"fileman.h"
 #include	"mscdex.h"
-#include	"myAngles.h"
+#include	"myangles.h"
 #include	"worldinc.h"
 #include	"world.h"
-#include	"Mytime.h"
+#include	"mytime.h"
 #include	"stub3d.h"
 #include "savegame.h"
 const	int	DOSFILE_SEEKSTEP = 8*2048;							//PD 12Nov96
@@ -101,8 +101,8 @@ const	int	DOSFILE_SEEKSTEP = 8*2048;							//PD 12Nov96
 #include 	<windowsx.h>										//ARM 06Nov96
 #include 	<mmsystem.h>										//ARM 06Nov96
 
-#include	"Files.G"											//ARM 06Nov96
-#include	"FileMan.h"											//ARM 06Nov96
+#include	"files.g"											//ARM 06Nov96
+#include	"fileman.h"											//ARM 06Nov96
 
 #define _WINBASE_
 

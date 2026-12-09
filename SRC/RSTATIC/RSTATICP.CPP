@@ -63,7 +63,7 @@ questions about this file may be asked at http://www.simhq.com/
 // RStaticP.cpp : Implementation of the CRStaticPropPage property page class.
 
 #include "stdafx.h"
-#include "RStatic.h"
+#include "rstatic.h"
 #include "RStaticP.h"
 
 #ifdef _DEBUG

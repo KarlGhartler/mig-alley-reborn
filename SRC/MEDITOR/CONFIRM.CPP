@@ -65,7 +65,7 @@ questions about this file may be asked at http://www.simhq.com/
 #pragma hdrstop
 
 #include "confirm.h"
-#include "Memain.h"
+#include "memain.h"
 
 #include "strings.h"
 

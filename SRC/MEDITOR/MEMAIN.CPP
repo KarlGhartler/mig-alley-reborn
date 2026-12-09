@@ -81,7 +81,7 @@ questions about this file may be asked at http://www.simhq.com/
 #include "misscond.h"
 //#include "missbase.h"
 #include	"uniqueid.h"
-#include "Waypoint.h"
+#include "waypoint.h"
 #include "MissText.h"
 #include "Static.h"
 //---------------------------------------------------------------------------
@@ -97,7 +97,7 @@ questions about this file may be asked at http://www.simhq.com/
 
 #include	"shapenum.g"
 
-//#include "meMain.h"
+//#include "memain.h"
 #include "About.h"
 //#include "mainevt.h"
 
@@ -131,7 +131,7 @@ questions about this file may be asked at http://www.simhq.com/
 //---------------------------------------------------------------------------
 #pragma resource "*.dfm"
 
-//#include "Files.g"
+//#include "files.g"
 //#include "persons2.h"
 //#include "maps.h"
 
@@ -140,7 +140,7 @@ questions about this file may be asked at http://www.simhq.com/
 #include	"bfnumber.h"
 #include	"persons2.h"
 
-#include "meMain.h"
+#include "memain.h"
 
 #include	"mytime.h"
 

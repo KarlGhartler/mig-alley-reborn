@@ -79,7 +79,7 @@ questions about this file may be asked at http://www.simhq.com/
 	#include	"matrix.h"										//PD 28Feb96
 	#include	"shapes.h"										//PD 12Mar96
 	#include	"myerror.h"										//PD 23Feb96
-	#include	"Mytime.h"										//PD 15Mar96
+	#include	"mytime.h"										//PD 15Mar96
 	#include	"landscap.h"									//PD 15Mar96
 	#include	"textref.h"										//JIM 19Jul96
 	#include	"persons2.h"									//JIM 19Jul96
@@ -93,12 +93,12 @@ questions about this file may be asked at http://www.simhq.com/
 	#include	"analogue.h"									//PD 16Sep97
 	#include	"ranges.h"										//PD 30Sep97
 	#include	"flymodel.h"
-	#include	"OverLay.h"
+	#include	"overlay.h"
 	#include	"miles.h"
 	#include	"rchatter.h"
 	#include	"replay.h"
 	#include	"cstring.h"
-	#include	"MESSENGN.h"
+	#include	"messengn.h"
 #if defined(MA_LINUX)
 int ma_ai_los(AirStrucPtr eye, AirStrucPtr trg, float* azo, float* elo);	/* AI-VIS-1, AI/MSGAI.CPP: 0 = seen */
 /* MA-PADLOCK-LOS-1 (PO 10-30/31, default): the cockpit padlock lets go once the target has been out of the pilot's sight
@@ -749,12 +749,12 @@ void ViewPoint::GetPolyPitAngles(ANGLES& pithdg, ANGLES& pitpitch, ANGLES& pitro
 //------------------------------------------------------------------------------
 void ViewPoint::GetViewRecAngles(ANGLES& vrhdg, ANGLES& vrpitch, ANGLES& vrroll)
 {
-	if (bupviewdrawrtn==NULL && viewdrawrtn!=&ViewPoint::DrawQuick && viewdrawrtn!=&ViewPoint::DrawFixed)
+	if (bupviewdrawrtn==NULL && viewdrawrtn!=(ViewPoint::InitRtnP)&ViewPoint::DrawQuick && viewdrawrtn!=(ViewPoint::InitRtnP)&ViewPoint::DrawFixed)
 	{
  		vrhdg = -currentviewrec->hdg;
 		vrpitch = -currentviewrec->pitch;
 	}
-	else if (viewdrawrtn==&ViewPoint::DrawQuick)
+	else if (viewdrawrtn==(ViewPoint::InitRtnP)&ViewPoint::DrawQuick)
 	{
  		vrhdg = -quickviewrec->hdg;
 		vrpitch = -quickviewrec->pitch;
@@ -1812,7 +1812,7 @@ void ViewPoint::ControlViewSelect()
 	viewmodeselect = Save_Data.gamedifficulty[GD_VIEWMODESELECT]?1:0;//PD 22Aug97
 
 	if (bViewModeToggled && viewmodeselect==0 &&
-		(viewdrawrtn==&ViewPoint::DrawQuick || viewdrawrtn==&ViewPoint::DrawFixed))		//PD 27Sep97
+		(viewdrawrtn==(ViewPoint::InitRtnP)&ViewPoint::DrawQuick || viewdrawrtn==(ViewPoint::InitRtnP)&ViewPoint::DrawFixed))		//PD 27Sep97
 		InitInside();											//PD 16Sep97
 
 	enemytoofar = FALSE;										//PD 18Nov96
@@ -5286,7 +5286,7 @@ void ViewPoint::HandleFixedView(QuickView quickviewflag)
 	static View_Rec	VRNorth(0x0100,ANGLES_0Deg,ANGLES_0Deg,ANGLES_0Deg,0x0100,ANGLES_0Deg,ANGLES_0Deg,ANGLES_0Deg);
 	static View_Rec	VRUp(0x0100,ANGLES_0Deg,ANGLES_90Deg,ANGLES_0Deg,0x0100,ANGLES_0Deg,ANGLES_90Deg,ANGLES_0Deg);
 
-	if (viewdrawrtn!=&ViewPoint::DrawFixed)	InitPiloted();					//PD 27Sep97
+	if (viewdrawrtn!=(ViewPoint::InitRtnP)&ViewPoint::DrawFixed)	InitPiloted();					//PD 27Sep97
 
 	if (quickviewflag==QV_UpDownTog)
 	{
@@ -8234,7 +8234,7 @@ void ViewPoint::ReadJoystick(	SWord& swHdg,
 //------------------------------------------------------------------------------
 Bool ViewPoint::UseIdentityMatrix()
 {
-	if (viewdrawrtn==&ViewPoint::DrawInside &&
+	if (viewdrawrtn==(ViewPoint::InitRtnP)&ViewPoint::DrawInside &&
 		currentviewrec==insideviewrec &&
 		currentviewrec->hdg==ANGLES_0Deg &&
 		currentviewrec->pitch==ANGLES_0Deg &&

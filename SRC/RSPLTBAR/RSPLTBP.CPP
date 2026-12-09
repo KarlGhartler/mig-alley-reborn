@@ -63,7 +63,7 @@ questions about this file may be asked at http://www.simhq.com/
 // RSpltBarPpg.cpp : Implementation of the CRSpltBarPropPage property page class.
 
 #include "stdafx.h"
-#include "RSpltBar.h"
+#include "rspltbar.h"
 #include "RSpltBP.h"
 
 #ifdef _DEBUG

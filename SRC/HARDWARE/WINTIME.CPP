@@ -74,7 +74,7 @@ questions about this file may be asked at http://www.simhq.com/
 //DeadCode RDH 27Oct96 #include	<stdio.h>
 //DeadCode RDH 27Oct96 #include	<stdlib.h>
 //DeadCode RDH 27Oct96 
-//DeadCode RDH 27Oct96 #include	"DOSDefs.h"
+//DeadCode RDH 27Oct96 #include	"dosdefs.h"
 //DeadCode RDH 27Oct96 #include	"time.h"
 //DeadCode RDH 27Oct96 #include	"display.h"											//ARM 17Sep96
 //DeadCode RDH 27Oct96 

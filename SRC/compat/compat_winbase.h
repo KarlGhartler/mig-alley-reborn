@@ -442,8 +442,15 @@ static inline DWORD WaitForSingleObject(HANDLE hHandle, DWORD dwMilliseconds) {
                 ts.tv_sec += dwMilliseconds / 1000;
                 ts.tv_nsec += (long)(dwMilliseconds % 1000) * 1000000L;
                 if (ts.tv_nsec >= 1000000000L) { ts.tv_sec++; ts.tv_nsec -= 1000000000L; }
+#if defined(_WIN32)
+                /* winpthreads has no pthread_timedjoin_np. Wait out the thread. */
+                (void)ts;
+                if (pthread_join(th->thread, NULL) != 0)
+                    return WAIT_TIMEOUT;
+#else
                 if (pthread_timedjoin_np(th->thread, NULL, &ts) != 0)
                     return WAIT_TIMEOUT;
+#endif
             }
             th->joined = 1;
         }
@@ -696,7 +703,12 @@ static inline DWORD GetFileSize(HANDLE hFile, LPDWORD lpFileSizeHigh) {
 static inline BOOL FlushFileBuffers(HANDLE hFile) {
     int fd = FF_HandleToFd(hFile);
     if (fd < 0) return FALSE;
+#if defined(_WIN32)
+    (void)fd;
+    return TRUE;
+#else
     return fsync(fd) == 0;
+#endif
 }
 
 static inline BOOL GetFileTime(HANDLE hFile, LPFILETIME c, LPFILETIME a, LPFILETIME w) {
@@ -817,7 +829,11 @@ static inline BOOL CopyFileA(LPCSTR lpExistingFileName, LPCSTR lpNewFileName, BO
 
 static inline BOOL CreateDirectoryA(LPCSTR lpPathName, LPSECURITY_ATTRIBUTES sa) {
     (void)sa;
+#if defined(_WIN32)
+    return mkdir(lpPathName) == 0;
+#else
     return mkdir(lpPathName, 0755) == 0;
+#endif
 }
 #define CreateDirectory CreateDirectoryA
 
@@ -842,7 +858,7 @@ static inline DWORD GetFileAttributesA(LPCSTR lpFileName) {
     path[i] = '\0';
     if (stat(path, &st) != 0) return INVALID_FILE_ATTRIBUTES;
     DWORD attrs = 0;
-    if (S_ISDIR(st.st_mode)) attrs |= FILE_ATTRIBUTE_DIRECTORY;
+    if ((st.st_mode & 0170000) == 0040000) attrs |= FILE_ATTRIBUTE_DIRECTORY;
     if (attrs == 0) attrs = FILE_ATTRIBUTE_NORMAL;
     return attrs;
 }
@@ -865,7 +881,11 @@ static inline DWORD GetTempPathA(DWORD nBufferLength, LPSTR lpBuffer) {
 
 static inline DWORD GetFullPathNameA(LPCSTR lpFileName, DWORD nBufferLength, LPSTR lpBuffer, LPSTR *lpFilePart) {
     char resolved[4096];
+#if defined(_WIN32)
+    if (_fullpath(resolved, lpFileName, sizeof resolved) == NULL) {
+#else
     if (realpath(lpFileName, resolved) == NULL) {
+#endif
         /* Fall back to as-is */
         strncpy(lpBuffer, lpFileName, nBufferLength - 1);
         lpBuffer[nBufferLength - 1] = '\0';
@@ -941,6 +961,13 @@ static inline HMODULE GetModuleHandleA(LPCSTR lpModuleName) {
 #define GetModuleHandle GetModuleHandleA
 static inline DWORD GetModuleFileNameA(HMODULE hModule, LPSTR lpFilename, DWORD nSize) {
     (void)hModule;
+#if defined(_WIN32)
+    extern char* _pgmptr;
+    if (!_pgmptr || nSize == 0) { if (nSize) lpFilename[0] = '\0'; return 0; }
+    strncpy(lpFilename, _pgmptr, nSize - 1);
+    lpFilename[nSize - 1] = '\0';
+    return (DWORD)strlen(lpFilename);
+#else
     ssize_t n = readlink("/proc/self/exe", lpFilename, nSize - 1);
     if (n < 0) {
         lpFilename[0] = '\0';
@@ -948,6 +975,7 @@ static inline DWORD GetModuleFileNameA(HMODULE hModule, LPSTR lpFilename, DWORD 
     }
     lpFilename[n] = '\0';
     return (DWORD)n;
+#endif
 }
 #define GetModuleFileName GetModuleFileNameA
 
@@ -1226,7 +1254,9 @@ static inline BOOL GetUserNameA(LPSTR lpBuffer, LPDWORD pcbBuffer) {
 #define GetUserName GetUserNameA
 
 static inline BOOL GetComputerNameA(LPSTR lpBuffer, LPDWORD nSize) {
-    if (lpBuffer && nSize && gethostname(lpBuffer, *nSize) == 0) {
+    if (lpBuffer && nSize && *nSize > 8) {
+        strncpy(lpBuffer, "migalley", *nSize);
+        lpBuffer[*nSize - 1] = '\0';
         *nSize = (DWORD)strlen(lpBuffer);
         return TRUE;
     }
@@ -1251,7 +1281,11 @@ static inline void GetSystemInfo(LPSYSTEM_INFO lpSystemInfo) {
     if (lpSystemInfo) {
         memset(lpSystemInfo, 0, sizeof(*lpSystemInfo));
         lpSystemInfo->dwPageSize = 4096;
+#if defined(_WIN32)
+        lpSystemInfo->dwNumberOfProcessors = 1;
+#else
         lpSystemInfo->dwNumberOfProcessors = (DWORD)sysconf(_SC_NPROCESSORS_ONLN);
+#endif
     }
 }
 

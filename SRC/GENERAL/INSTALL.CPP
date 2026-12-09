@@ -76,14 +76,14 @@ questions about this file may be asked at http://www.simhq.com/
 #include	<Signal.h>
 #include	<fstream.h>
 
-#include	"DOSDefs.H"
-#include	"FileMan.h"
-#include	"Main.H"
+#include	"dosdefs.h"
+#include	"fileman.h"
+#include	"main.h"
 #include	"install.h"
-#include	"UI.h"
+#include	"ui.h"
 #include	"miles.h"
-#include	"Analogue.h"
-#include	"Worldinc.h"
+#include	"analogue.h"
+#include	"worldinc.h"
 #include	"string.h"
 #include	"mymath.h"
 

@@ -73,11 +73,11 @@ questions about this file may be asked at http://www.simhq.com/
 //DeadCode RDH 26Mar98 #define F_COMMON
 //DeadCode RDH 26Mar98 #define F_BATTLE
 //DeadCode RDH 26Mar98 #include "collided.h"										//PD 06Sep96
-//DeadCode RDH 26Mar98 #include "Dosdefs.h"		
-//DeadCode RDH 26Mar98 #include "Worldinc.h"
+//DeadCode RDH 26Mar98 #include "dosdefs.h"		
+//DeadCode RDH 26Mar98 #include "worldinc.h"
 //DeadCode RDH 26Mar98 #include "modvec.h"
 //DeadCode RDH 26Mar98 #include "model.h"
-//DeadCode RDH 26Mar98 #include "FlyModel.h"
+//DeadCode RDH 26Mar98 #include "flymodel.h"
 //DeadCode RDH 26Mar98 #include "mymath.h"
 //DeadCode RDH 26Mar98 #include "enumbits.m"
 //DeadCode RDH 26Mar98 #include "mytime.h"											//RDH 25Apr96

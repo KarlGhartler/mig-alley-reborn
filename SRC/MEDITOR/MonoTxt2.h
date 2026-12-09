@@ -1,1 +1,0 @@
-monotxt2.h

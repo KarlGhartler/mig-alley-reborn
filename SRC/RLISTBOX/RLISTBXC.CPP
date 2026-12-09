@@ -66,11 +66,11 @@ questions about this file may be asked at http://www.simhq.com/
 #define F_COMMON
 #define F_GRAFIX
 #include "stdafx.h"
-#include "RListBox.h"
+#include "rlistbox.h"
 #include "RListBxC.h"
 #include "RListBxP.h"
 #include "messages.h"
-#include "FileMan.h"
+#include "fileman.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW

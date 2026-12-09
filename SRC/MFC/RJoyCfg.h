@@ -1,1 +1,5 @@
-RJOYCFG.H
+#ifndef rjoycfg_INCLUDED
+#pragma once
+#define rjoycfg_INCLUDED
+#include "../H/RJoyCfg.h"
+#endif

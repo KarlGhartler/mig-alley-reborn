@@ -6,7 +6,7 @@
 // Linux/GCC port: use the vendored full IDirectPlay4 COM interface (DX6) the
 // game needs; BoB compat only stubbed DX8. COM macros come from objbase.h.
 #include "objbase.h"
-#include "DPLAY.H"
+#include "../H/dplay.h"
 #endif
 #endif
 
