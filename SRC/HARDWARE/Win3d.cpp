@@ -4511,6 +4511,41 @@ int direct_3d::SetTextureScale(VIDRAMTEXTURE& vrt)
 	return nTScale;
 }
 
+#if defined(MA_LINUX)
+extern "C" void ma_free_dd_surface(void* surf);
+extern "C" int ma_real_window(int* w, int* h);
+/* Release() on these surfaces is a no-op, so the old "release" leaked the
+   pixels and the texture handle. Delete the DX1 owner; it frees the twin,
+   the texture object, and recycles the handle. */
+static void ma_free_staging(LPDIRECTDRAWSURFACE& s1, LPDIRECTDRAWSURFACE2& s2, LPDIRECT3DTEXTURE& tex)
+{
+	if (s1) ma_free_dd_surface(s1);
+	s1 = 0; s2 = 0; tex = 0;
+}
+static void ma_free_vrt_owner(LPDIRECT3DTEXTURE& tex, LPDIRECTDRAWSURFACE2& s2, LPDIRECTDRAWSURFACE& s1)
+{
+	if (tex) tex->Unload();
+	if (s1) ma_free_dd_surface(s1);
+	s1 = 0; s2 = 0; tex = 0;
+}
+/* Overlay vertices are in back-surface pixels. If that surface is not the
+   window, map them onto the window so a 640x480 HUD is not stuck in the corner. */
+static void ma_ovl_scale(DirectD* dd, float& sx, float& sy)
+{
+	sx = sy = 1.f;
+	int ww = 0, hh = 0;
+	if (!dd || !ma_real_window(&ww, &hh) || ww < 17 || hh < 17) return;
+	int mode = (int)dd->DDCurrMode;
+	if (mode < 0 || mode >= 60) return;
+	int sw = (int)dd->DDModes[mode].width;
+	int sh = (int)dd->DDModes[mode].height;
+	if (sw > 16 && sh > 16 && (sw != ww || sh != hh)) {
+		sx = (float)ww / (float)sw;
+		sy = (float)hh / (float)sh;
+	}
+}
+#endif
+
 //������������������������������������������������������������������������������
 //Procedure		RemakeTexture
 //Author		Paul.   
@@ -4591,9 +4626,7 @@ void direct_3d::RemakeTexture(DirectDP lpDirectD,ImageMapDescPtr pMap,LPVIDRAMTE
 
 	while (lpDD2TSurf->GetBltStatus(DDGBS_ISBLTDONE)!=DD_OK){};
 	lpDD2TSurf->PageUnlock(0);
-	RELEASE(lpD3DText,dderrval);
-	RELEASE(lpDD2TSurf,dderrval);
-	RELEASE(lpDD1TSurf,dderrval);
+	ma_free_staging(lpDD1TSurf, lpDD2TSurf, lpD3DText);
 }
 
 //������������������������������������������������������������������������������
@@ -4768,9 +4801,7 @@ direct_3d::LPVIDRAMTEXTURE direct_3d::CreateTexture(	ImageMapDescPtr lpImageMap,
 			{
 				while (lpDD2TSurf->GetBltStatus(DDGBS_ISBLTDONE)!=DD_OK){};
 				lpDD2TSurf->PageUnlock(0);
-				RELEASE(lpD3DText,dderrval);
-				RELEASE(lpDD2TSurf,dderrval);
-				RELEASE(lpDD1TSurf,dderrval);
+				ma_free_staging(lpDD1TSurf, lpDD2TSurf, lpD3DText);
 				VIDRAMTEXTURE& vrt=vidramtextures[NumVidTextures++];
 				vrt=newtexture;
 				dderrval=vrt.lpd3dTexture->GetHandle(lpD3DDevice,&vrt.d3dhTexture);
@@ -4797,20 +4828,14 @@ direct_3d::LPVIDRAMTEXTURE direct_3d::CreateTexture(	ImageMapDescPtr lpImageMap,
  		if (vrt.bInUse!=0)
  		{
  			lpDD2TSurf->PageUnlock(0);
- 			RELEASE(lpD3DText,dderrval);
- 			RELEASE(lpDD2TSurf,dderrval);
- 			RELEASE(lpDD1TSurf,dderrval);
+ 			ma_free_staging(lpDD1TSurf, lpDD2TSurf, lpD3DText);
  			return (LPVIDRAMTEXTURE)NULL;
  		}
  		else
  		{
  			//Release a texture...
  			NumVidTextures--;
- 			dderrval=vrt.lpd3dTexture->Unload();
- 			DIRECT3DERROR(dderrval);
- 			RELEASE(vrt.lpd3dTexture,dderrval);
- 			RELEASE(vrt.lpdds2TSurf,dderrval);
- 			RELEASE(vrt.lpdds1TSurf,dderrval);
+ 			ma_free_vrt_owner(vrt.lpd3dTexture, vrt.lpdds2TSurf, vrt.lpdds1TSurf);
  			UnlinkTexture(&vrt);
  
  			//Try to upload the new texture...
@@ -4844,9 +4869,7 @@ direct_3d::LPVIDRAMTEXTURE direct_3d::CreateTexture(	ImageMapDescPtr lpImageMap,
  				{
  					while (lpDD2TSurf->GetBltStatus(DDGBS_ISBLTDONE)!=DD_OK){};
  					lpDD2TSurf->PageUnlock(0);
- 					RELEASE(lpD3DText,dderrval);
- 					RELEASE(lpDD2TSurf,dderrval);
- 					RELEASE(lpDD1TSurf,dderrval);
+ 					ma_free_staging(lpDD1TSurf, lpDD2TSurf, lpD3DText);
  					VIDRAMTEXTURE& vrt=vidramtextures[NumVidTextures++];
  					vrt=newtexture;
  					dderrval=vrt.lpd3dTexture->GetHandle(lpD3DDevice,&vrt.d3dhTexture);
@@ -4864,9 +4887,7 @@ direct_3d::LPVIDRAMTEXTURE direct_3d::CreateTexture(	ImageMapDescPtr lpImageMap,
  		pVidRAMTexture--;
  	}
 	lpDD2TSurf->PageUnlock(0);
-	RELEASE(lpD3DText,dderrval);
-	RELEASE(lpDD2TSurf,dderrval);
-	RELEASE(lpDD1TSurf,dderrval);
+	ma_free_staging(lpDD1TSurf, lpDD2TSurf, lpD3DText);
 	//If we get here then we probably need to execute the current scene
 	//before the new texture can be uploaded...
 	return (LPVIDRAMTEXTURE)NULL;
@@ -5944,57 +5965,43 @@ void direct_3d::ReleaseLandTextureBuffers()
 		for (i=0;i<NUM_256_TEXTURES;i++)
 		{
 			VIDRAMTEXTURE& vrt=vidram256maps[i];
-			RELEASE(vrt.lpd3dTexture,dderrval);
-			RELEASE(vrt.lpdds2TSurf,dderrval);
-			RELEASE(vrt.lpdds1TSurf,dderrval);
+			ma_free_vrt_owner(vrt.lpd3dTexture, vrt.lpdds2TSurf, vrt.lpdds1TSurf);
 		}
 
 		for (i=0;i<NUM_128_TEXTURES;i++)
 		{
 			VIDRAMTEXTURE& vrt=vidram128maps[i];
-			RELEASE(vrt.lpd3dTexture,dderrval);
-			RELEASE(vrt.lpdds2TSurf,dderrval);
-			RELEASE(vrt.lpdds1TSurf,dderrval);
+			ma_free_vrt_owner(vrt.lpd3dTexture, vrt.lpdds2TSurf, vrt.lpdds1TSurf);
 		}
 
 		for (i=0;i<NUM_64_TEXTURES;i++)
 		{
 			VIDRAMTEXTURE& vrt=vidram64maps[i];
-			RELEASE(vrt.lpd3dTexture,dderrval);
-			RELEASE(vrt.lpdds2TSurf,dderrval);
-			RELEASE(vrt.lpdds1TSurf,dderrval);
+			ma_free_vrt_owner(vrt.lpd3dTexture, vrt.lpdds2TSurf, vrt.lpdds1TSurf);
 		}
 
 		for (i=0;i<NUM_32_TEXTURES;i++)
 		{
 			VIDRAMTEXTURE& vrt=vidram32maps[i];
-			RELEASE(vrt.lpd3dTexture,dderrval);
-			RELEASE(vrt.lpdds2TSurf,dderrval);
-			RELEASE(vrt.lpdds1TSurf,dderrval);
+			ma_free_vrt_owner(vrt.lpd3dTexture, vrt.lpdds2TSurf, vrt.lpdds1TSurf);
 		}
 
 		for (i=0;i<NUM_16_TEXTURES;i++)
 		{
 			VIDRAMTEXTURE& vrt=vidram16maps[i];
-			RELEASE(vrt.lpd3dTexture,dderrval);
-			RELEASE(vrt.lpdds2TSurf,dderrval);
-			RELEASE(vrt.lpdds1TSurf,dderrval);
+			ma_free_vrt_owner(vrt.lpd3dTexture, vrt.lpdds2TSurf, vrt.lpdds1TSurf);
 		}
 
 		for (i=0;i<NUM_8_TEXTURES;i++)
 		{
 			VIDRAMTEXTURE& vrt=vidram8maps[i];
-			RELEASE(vrt.lpd3dTexture,dderrval);
-			RELEASE(vrt.lpdds2TSurf,dderrval);
-			RELEASE(vrt.lpdds1TSurf,dderrval);
+			ma_free_vrt_owner(vrt.lpd3dTexture, vrt.lpdds2TSurf, vrt.lpdds1TSurf);
 		}
 
 		for (i=0;i<NUM_SCALES;i++)
 		{
 			VIDRAMTEXTURE& vrt=sysramALLmaps[i];
-			RELEASE(vrt.lpd3dTexture,dderrval);
-			RELEASE(vrt.lpdds2TSurf,dderrval);
-			RELEASE(vrt.lpdds1TSurf,dderrval);
+			ma_free_vrt_owner(vrt.lpd3dTexture, vrt.lpdds2TSurf, vrt.lpdds1TSurf);
 		}
 
 //		if (gameSettings.m_bUseMipMapping)
@@ -7144,17 +7151,21 @@ void direct_3d::SmokedGlassBox(DirectD* lpDirectD,SWord x,SWord y,SWord w,SWord 
 	//draw the polys on screen
 	HRESULT dderrval;
 
-	_coords[0].x=D3DVALUE(x);		//fx-1.;
-	_coords[0].y=D3DVALUE(y);		//-1.;
+	float _osx = 1.f, _osy = 1.f;
+#if defined(MA_LINUX)
+	ma_ovl_scale(lpDirectD, _osx, _osy);
+#endif
+	_coords[0].x=D3DVALUE(x)*_osx;		//fx-1.;
+	_coords[0].y=D3DVALUE(y)*_osy;		//-1.;
 
-	_coords[1].x=D3DVALUE(x+w-1);	//fx-1.+fw;
-	_coords[1].y=D3DVALUE(y);		//fy-1.;
+	_coords[1].x=D3DVALUE(x+w-1)*_osx;	//fx-1.+fw;
+	_coords[1].y=D3DVALUE(y)*_osy;		//fy-1.;
 
-	_coords[2].x=D3DVALUE(x+w-1);	//fx-1.+fw;
-	_coords[2].y=D3DVALUE(y+h-1);	//fy-1.+fh;
+	_coords[2].x=D3DVALUE(x+w-1)*_osx;	//fx-1.+fw;
+	_coords[2].y=D3DVALUE(y+h-1)*_osy;	//fy-1.+fh;
 
-	_coords[3].x=D3DVALUE(x);		//fx-1.;
-	_coords[3].y=D3DVALUE(y+h-1);	//fy-1.+fh;
+	_coords[3].x=D3DVALUE(x)*_osx;		//fx-1.;
+	_coords[3].y=D3DVALUE(y+h-1)*_osy;	//fy-1.+fh;
 
 	//Create an execute buffer
 	D3DEXECUTEBUFFERDESC xbufdesc;
@@ -14348,14 +14359,18 @@ void direct_3d::PutLine(DirectD* pDirectD,SWord sx,SWord sy,SWord ex,SWord ey,Co
 	*(D3DCOLOR*)&shadePolyColor=palette[c].dcColorVal;
 	shadePolyColor.a=AmbientALPHA;
 
-	startVert.sx=D3DVALUE(sx);
-	startVert.sy=D3DVALUE(sy);
+	float _osx = 1.f, _osy = 1.f;
+#if defined(MA_LINUX)
+	ma_ovl_scale(pDirectD, _osx, _osy);
+#endif
+	startVert.sx=D3DVALUE(sx)*_osx;
+	startVert.sy=D3DVALUE(sy)*_osy;
 	startVert.sz=D3DVALUE(0);
 	startVert.clipFlags=0;
 	startVert.color=*(D3DCOLOR*)&shadePolyColor;
 
-	endVert.sx=D3DVALUE(ex);
-	endVert.sy=D3DVALUE(ey);
+	endVert.sx=D3DVALUE(ex)*_osx;
+	endVert.sy=D3DVALUE(ey)*_osy;
 	endVert.sz=D3DVALUE(0);
 	endVert.clipFlags=0;
 	endVert.color=*(D3DCOLOR*)&shadePolyColor;
@@ -14510,8 +14525,12 @@ void direct_3d::PutA(DirectD* pDirectD,ImageMapDesc* pmap,DoPointStruc* pdp)
 		//if the point is in the view cone then put
 		//it straight into the current execute buffer
 
-		ptlvert->sx=D3DVALUE(pv->bodyx.f);
-		ptlvert->sy=D3DVALUE(pv->bodyy.f);
+		float _osx = 1.f, _osy = 1.f;
+#if defined(MA_LINUX)
+		ma_ovl_scale(pDirectD, _osx, _osy);
+#endif
+		ptlvert->sx=D3DVALUE(pv->bodyx.f)*_osx;
+		ptlvert->sy=D3DVALUE(pv->bodyy.f)*_osy;
 		ptlvert->sz=D3DVALUE(0);
 		ptlvert->rhw=D3DVALUE(0.99999);
 		ptlvert->color=*(D3DCOLOR*)&shadePolyColor;
@@ -14757,8 +14776,12 @@ void direct_3d::PutC(DirectD* pDirectD,ImageMapDesc* pmap,DoPointStruc* pdp,bool
 		//if the point is in the view cone then put
 		//it straight into the current execute buffer
 
-		ptlvert->sx=D3DVALUE(pv->bodyx.f);
-		ptlvert->sy=D3DVALUE(pv->bodyy.f);
+		float _osx = 1.f, _osy = 1.f;
+#if defined(MA_LINUX)
+		ma_ovl_scale(pDirectD, _osx, _osy);
+#endif
+		ptlvert->sx=D3DVALUE(pv->bodyx.f)*_osx;
+		ptlvert->sy=D3DVALUE(pv->bodyy.f)*_osy;
 		ptlvert->sz=D3DVALUE(0);
 		ptlvert->rhw=D3DVALUE(0.99999);
 		ptlvert->color=*(D3DCOLOR*)&shadePolyColor;

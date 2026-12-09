@@ -1469,6 +1469,18 @@ extern "C" void ma_mouse_pos(int* x, int* y, int* lbtn) {
 	if (m) { int mx=0,my=0; if (sscanf(m,"%d,%d",&mx,&my)==2) { if(x)*x=mx; if(y)*y=my; if(lbtn)*lbtn=0; return; } }
 	win_to_canvas(g_mouseWinX, g_mouseWinY, x, y);
 	if (lbtn) *lbtn = g_mouseLDown;
+	if (getenv("MA_TRACE_UI")) {
+		static int n = 0;
+		if (n++ < 6 || (n % 90) == 0) {
+			int cw=0, ch=0; ma_gdi_canvas(&cw, &ch);
+			int pw=0, ph=0; present_rect_win(&pw, &ph);
+			int fx, fy, fw, fh;
+			ma_fit_canvas(cw, ch, pw, ph, &fx, &fy, &fw, &fh);
+			fprintf(stderr, "[ui] mouse win(%d,%d) -> canvas(%d,%d)  canvas=%dx%d fit=%d,%d %dx%d on window %dx%d\n",
+			        g_mouseWinX, g_mouseWinY, x?*x:0, y?*y:0, cw, ch, fx, fy, fw, fh, pw, ph);
+			fflush(stderr);
+		}
+	}
 }
 extern "C" int ma_ole_menu_row_point(int row, int* outx, int* outy);
 extern "C" void ma_ole_dump_menu(void);   /* MPTEST-MA: MA_DUMP_MENU screen inventory */   /* S63: font-independent recipes */
@@ -1952,28 +1964,6 @@ extern "C" void ma_gl_blit_bgra(const void* px, int w, int h) {
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_BGRA, GL_UNSIGNED_BYTE, px);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-#if defined(MA_LINUX)
-	/* S208 (PO-65). The PO's full-desktop screenshot settles what my captures could not: the panel
-	   FILLS the window and its left edge is genuinely missing. MA_SHOT dumps the CANVAS, so every
-	   screen-parity oracle in this port is blind to this whole layer -- the canvas->window present.
-	   The viewport is set from g_scrW/g_scrH, i.e. what the game ASKED for; the drawable is what the
-	   compositor actually gave us, and on Wayland those need not agree. If they differ, this quad is
-	   mapped to the wrong rectangle and content falls outside the window. Print all three.
-	   MA_TRACE_PRESENT=1. */
-	if (getenv("MA_TRACE_PRESENT") && g_win) {
-		int ww=0, wh=0, dw=0, dh=0;
-		SDL_GetWindowSize(g_win, &ww, &wh);
-		SDL_GL_GetDrawableSize(g_win, &dw, &dh);
-		static int lw=-1, lh=-1, lww=-1, ldw=-1, lcw=-1;
-		if (lw!=g_scrW||lh!=g_scrH||lww!=ww||ldw!=dw||lcw!=w) {
-			lw=g_scrW; lh=g_scrH; lww=ww; ldw=dw; lcw=w;
-			fprintf(stderr,"[present] canvas=%dx%d viewport=%dx%d window=%dx%d drawable=%dx%d%s\n",
-			        w,h,g_scrW,g_scrH,ww,wh,dw,dh,
-			        (g_scrW!=dw||g_scrH!=dh) ? "  <-- VIEWPORT != DRAWABLE: quad mapped to the wrong rect" : "");
-			fflush(stderr);
-		}
-	}
-#endif
 	/* S209: the viewport must follow the DRAWABLE, not what the game asked for. g_scrW/g_scrH are
 	   the requested mode; the drawable is what the compositor actually gave us, and the two can
 	   differ (a clamped window, a HiDPI scale, a resize the compositor declined). When they do, this
@@ -2001,6 +1991,15 @@ extern "C" void ma_gl_blit_bgra(const void* px, int w, int h) {
 		glClear(GL_COLOR_BUFFER_BIT);
 		int _gy = _vh - _fy - _fh; if (_gy < 0) _gy = 0;
 		glViewport(_fx, _gy, _fw > 0 ? _fw : 1, _fh > 0 ? _fh : 1);
+		if (getenv("MA_TRACE_PRESENT") || getenv("MA_TRACE_UI")) {
+			static int lw=-1, lh=-1, lfx=-1, lfw=-1;
+			if (lw!=w || lh!=h || lfx!=_fx || lfw!=_fw) {
+				lw=w; lh=h; lfx=_fx; lfw=_fw;
+				fprintf(stderr, "[present] canvas=%dx%d fit=%d,%d %dx%d window=%dx%d drawable=%dx%d\n",
+				        w, h, _fx, _gy, _fw, _fh, _ww, _wh, _vw, _vh);
+				fflush(stderr);
+			}
+		}
 	}
 	glMatrixMode(GL_PROJECTION); glLoadIdentity(); glOrtho(0,1,0,1,-1,1);
 	glMatrixMode(GL_MODELVIEW);  glLoadIdentity();

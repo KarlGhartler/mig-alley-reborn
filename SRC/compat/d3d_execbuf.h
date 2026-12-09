@@ -332,6 +332,9 @@ extern "C" void ma_d3d_exec_run(void* buf, unsigned long bufSize, const void* ex
 extern "C" void ma_gl_exec_begin(void);
 /* S115: remember which surface a texture handle names, so S116 can bind its pixels. */
 extern "C" void ma_d3d_texture_register(unsigned long handle, void* surf2);
+extern "C" unsigned long ma_d3d_handle_alloc(void);
+extern "C" void ma_d3d_handle_recycle(unsigned long handle);
+extern "C" void ma_free_dd_surface(void* surf);
 extern "C" void ma_gl_exec_end(void);
 
 struct IDirect3DTexture {
@@ -705,10 +708,9 @@ inline HRESULT IDirectDrawSurface2::QueryInterface(REFIID riid, void** p)
                 fprintf(stderr, "[texcache] mints=%ld distinct-sowner=%d re-minted-same-owner=%ld\n",
                         qi_mints, nOwn, repeats), fflush(stderr);
         }
-        static long s_next = 1;
         MaD3DTexture* t = new MaD3DTexture();
         t->mSurf   = this;
-        t->mHandle = (D3DTEXTUREHANDLE)(s_next++);  /* non-zero: 0 means "no texture" to the game */
+        t->mHandle = (D3DTEXTUREHANDLE)ma_d3d_handle_alloc();  /* non-zero: 0 means "no texture" */
         if (sowner) sowner->stex = (void*)t;
         /* register the OWNER, not this view: the uploader needs the pixel format and the
            dirty flag, and only the DX1 surface carries them (S116). */
@@ -721,7 +723,13 @@ inline HRESULT IDirectDrawSurface2::QueryInterface(REFIID riid, void** p)
 /* S368: the twin's disposal, out of line because IDirectDrawSurface2 is only complete here.
    The twin does NOT own sbits (it borrows the parent's pointer) and its destructor does not
    free them, so this deletes exactly one owner of the pixels. */
-inline void IDirectDrawSurface::sfreeview() { if (sview) { delete sview; sview = 0; } }
+inline void IDirectDrawSurface::sfreeview() {
+    /* stex is the MaD3DTexture this surface owns. Delete it before the twin: its
+       mSurf points at the twin. The handle was registered against this DX1 surface
+       and is recycled by ~IDirectDrawSurface -> ma_d3d_texture_forget. */
+    if (stex) { delete (MaD3DTexture*)stex; stex = 0; }
+    if (sview) { delete sview; sview = 0; }
+}
 
 inline HRESULT IDirectDrawSurface::QueryInterface(REFIID riid, void** p)
 {

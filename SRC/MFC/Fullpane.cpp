@@ -1970,14 +1970,27 @@ void RFullPanelDial::OnLButtonUp(UINT nFlags, CPoint point)
 //	}
 }
 
+#if defined(MA_LINUX)
+extern "C" const void* ma_gdi_canvas(int* w, int* h);
+#endif
 int RFullPanelDial::GetCurrentRes()
 { // the screen height is assumed to be 3/4 the screen width...
 	CRect rect;
 //	m_pView->GetClientRect(rect);
 	AfxGetMainWnd()->GetWindowRect(rect); // a slightly more accurate representation
+#if defined(MA_LINUX)
+	/* The SDL window is the desktop (2560x1080). The front-end canvas is the
+	   4:3 menu (often 800x600). Picking the layout from the desktop selects
+	   the 1280 art and then clips it to the canvas, and the mouse still maps
+	   through the canvas, so clicks miss. The layout has to be the canvas. */
+	long winW = rect.Width(), winH = rect.Height();
+	int cw = 0, ch = 0;
+	ma_gdi_canvas(&cw, &ch);
+	if (cw > 16 && ch > 16) { rect.left = 0; rect.top = 0; rect.right = cw; rect.bottom = ch; }
+#endif
 	int bestresX=0;
 	int res;
-	for (res=0;res<6;res++)
+	for (res=0;res<4;res++)
 	{
 		if (resolutions[res] &&
 			rect.Width()>=resolutions[res] && 
@@ -1985,7 +1998,7 @@ int RFullPanelDial::GetCurrentRes()
 			bestresX=res;
 	}
 	int bestresY=0;
-	for (res=0;res<6;res++)
+	for (res=0;res<4;res++)
 	{
 		if (resolutions[res] &&
 			rect.Height()*4>=resolutions[res]*3 && 
@@ -1996,6 +2009,17 @@ int RFullPanelDial::GetCurrentRes()
 //	return bestresY;
 	if (resolutions[bestresX]<=resolutions[bestresY]) res = bestresX;
 	else res=bestresY;
+#if defined(MA_LINUX)
+	{
+		static int saidW = -1, saidH = -1, saidR = -1;
+		if (cw != saidW || ch != saidH || res != saidR) {
+			saidW = cw; saidH = ch; saidR = res;
+			fprintf(stderr, "[ui] menu layout from canvas %dx%d (window %ldx%ld) -> %d\n",
+			        cw, ch, winW, winH, (res >= 0 && res < 4) ? resolutions[res] : -1);
+			fflush(stderr);
+		}
+	}
+#endif
 #if defined(MA_LINUX)
 	/* S286 (PO-67 lead): MEASUREMENT HOOK, not a fix. The trace below shows this function choosing
 	   a layout while the window still reports 800x600, with the resize to the real display
@@ -2064,7 +2088,7 @@ int RFullPanelDial::GetCurrentRes()
 			// find the next lowest resolution...
 			int currentres=resolutions[res];
 			int closestres=0;
-			for (int newres=0;newres<6;newres++)
+			for (int newres=0;newres<4;newres++)
 			{
 				if (resolutions[newres]<currentres && resolutions[newres]>closestres)
 				{

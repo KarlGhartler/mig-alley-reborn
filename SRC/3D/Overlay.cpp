@@ -7036,8 +7036,10 @@ void COverlay::DoThreat()
 	SLong THREAT_ALT=MaxVisibleRange;
 
 	pw->DoGetSurfaceDimensions(physicalWidth,physicalHeight);
-	const Float scx=Float(physicalWidth)/640.;
+	/* One scale, from the height, so the disc stays round on 21:9 and
+	   stays in the top-left. On 4:3 this is the same as width/640. */
 	const Float scy=Float(physicalHeight)/480.;
+	const Float scx=scy;
 	const Float scaled_x=scx*Float(THREAT_X);
 	const Float scaled_w=scx*Float(THREAT_W);
 	const Float scaled_threat_radx=scx*Float(THREAT_RAD);
@@ -7422,16 +7424,20 @@ void COverlay::DoArtHoriz()
 	   So render the instrument at a FIXED 2x scale (= 128px = 1:1) at every resolution, and
 	   right/top-anchor it so the fixed size fits any screen. The ball is a consistent crisp 128px
 	   (the proper long-term fix is the texturer's rotated non-1:1 UV path). */
-	const Float scxs=2.f;
-	const Float scys=2.f;
-	const Float scaled_w=scxs*Float(THREAT_W);            /* 128 */
-	const Float scaled_h=scys*Float(THREAT_H);            /* 128 */
+	/* Software keeps a 1:1 128px ball (the affine texturer tiles a rotated
+	   non-1:1 quad). Hardware scales with the frame height and stays square,
+	   pinned to the top-right corner. */
+	const Float sUni = (physicalHeight > 0) ? Float(physicalHeight)/480.f : 1.f;
+	const Float scxs = Save_Data.fSoftware ? 2.f : sUni;
+	const Float scys = scxs;
+	const Float scaled_w=scxs*Float(THREAT_W);
+	const Float scaled_h=scys*Float(THREAT_H);
 	const Float scaled_threat_radx=scxs*Float(THREAT_RAD);
 	const Float scaled_threat_disc_hx=scxs*Float(THREAT_DISC_H);
 	const Float scaled_threat_rady=scys*Float(THREAT_RAD);
 	const Float scaled_threat_disc_hy=scys*Float(THREAT_DISC_H);
-	const Float scaled_x=Float(physicalWidth)-scaled_w-scx*10.f;   /* right edge minus the 640-space 10px margin */
-	const Float scaled_y=scy*Float(THREAT_Y);                      /* top, scaled */
+	const Float scaled_x=Float(physicalWidth)-scaled_w-sUni*10.f;
+	const Float scaled_y=sUni*Float(THREAT_Y);
 	const Float scaled_orix=scaled_x+scaled_w*.5f;
 	const Float scaled_oriy=scaled_y+scaled_h*.5f;
 #else
@@ -7685,9 +7691,10 @@ void COverlay::CrossHair()
 		pw->DoGetSurfaceDimensions(physicalWidth,physicalHeight);
 		const SLong CROSS_WH_2=16;
 		const SLong CROSS_Y_SHIFT=3;
-		SLong cross_w=(CROSS_WH_2*physicalWidth)/640;
-		SLong cross_h=(CROSS_WH_2*physicalHeight)/480;
-		SLong cross_y_shift=(CROSS_Y_SHIFT*physicalHeight)/640;
+		SLong scale = physicalHeight / 480; if (scale < 1) scale = 1;
+		SLong cross_w=CROSS_WH_2*scale;
+		SLong cross_h=cross_w;
+		SLong cross_y_shift=CROSS_Y_SHIFT*scale;
 		SWord x1,y1,x2,y2;
 		x1=x2=physicalWidth>>1;
 		y1=(physicalHeight>>1)-cross_h+cross_y_shift;

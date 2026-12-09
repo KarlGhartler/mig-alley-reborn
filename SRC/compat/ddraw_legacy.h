@@ -43,6 +43,7 @@ extern "C" void* ma_d3d_device(void);
 #include <string.h>
 extern "C" void ma_ddraw_ensure_window(int w, int h);
 extern "C" void ma_ddraw_present(const void* bits, int w, int h, int bpp);
+extern "C" int ma_real_window(int* w, int* h);
 #include <stdio.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -653,6 +654,39 @@ struct IDirectDraw2 {
             }   /* 8-bit: palettized, masks 0 */
             if (cb(&d, ctx) == DDENUMRET_CANCEL) return DD_OK;
         }
+        }
+        /* The DX7 enumerator grew a desktop-size mode; flight init uses THIS
+           DX2 enumerator. Without the desktop size here, DDRWINIT cannot match
+           2560x1080 and the back surface stays 640x480. */
+        {
+            int dw = 0, dh = 0;
+            if (ma_real_window(&dw, &dh) && dw > 0 && dh > 0) {
+                bool have = false;
+                for (unsigned i = 0; i < sizeof(dims)/sizeof(dims[0]); ++i)
+                    if (dims[i][0] == dw && dims[i][1] == dh) { have = true; break; }
+                if (!have) {
+                    static int saidW = -1, saidH = -1;
+                    if (saidW != dw || saidH != dh) {
+                        saidW = dw; saidH = dh;
+                        fprintf(stderr, "[3d] mode list includes desktop %dx%d\n", dw, dh);
+                    }
+                    for (unsigned b = 0; b < sizeof(bpps)/sizeof(bpps[0]); ++b) {
+                        DDSURFACEDESC d; memset(&d, 0, sizeof(d));
+                        d.dwSize = sizeof(d);
+                        d.dwFlags = DDSD_WIDTH | DDSD_HEIGHT | DDSD_PIXELFORMAT;
+                        d.dwWidth = (DWORD)dw; d.dwHeight = (DWORD)dh;
+                        d.ddpfPixelFormat.dwSize = sizeof(DDPIXELFORMAT);
+                        d.ddpfPixelFormat.dwFlags = DDPF_RGB;
+                        d.ddpfPixelFormat.dwRGBBitCount = bpps[b];
+                        if (bpps[b] == 16) {
+                            d.ddpfPixelFormat.dwRBitMask = 0xF800;
+                            d.ddpfPixelFormat.dwGBitMask = 0x07E0;
+                            d.ddpfPixelFormat.dwBBitMask = 0x001F;
+                        }
+                        if (cb(&d, ctx) == DDENUMRET_CANCEL) return DD_OK;
+                    }
+                }
+            }
         }
         return DD_OK;
     }

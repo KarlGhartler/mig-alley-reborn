@@ -35,6 +35,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <vector>
 
 /* GL submission lives in bob_video.cpp, which owns the window and the context. */
 #include "ma_d3d_exec.h"
@@ -164,6 +165,25 @@ static std::unordered_multimap<void*, unsigned long>& texrev()
 }
 static unsigned long s_texCount;
 static unsigned long s_texMaxHandle;
+static std::vector<unsigned long> s_freeHandles;
+extern "C" unsigned long ma_d3d_handle_alloc(void)
+{
+    if (!s_freeHandles.empty()) {
+        unsigned long h = s_freeHandles.back();
+        s_freeHandles.pop_back();
+        return h;
+    }
+    static unsigned long next = 1;
+    return next++;
+}
+extern "C" void ma_d3d_handle_recycle(unsigned long handle)
+{
+    if (handle) s_freeHandles.push_back(handle);
+}
+extern "C" void ma_free_dd_surface(void* surf)
+{
+    if (surf) delete (IDirectDrawSurface*)surf;
+}
 
 extern "C" void ma_d3d_texture_register(unsigned long handle, void* surf2)
 {
@@ -257,8 +277,7 @@ extern "C" void ma_d3d_texture_forget(void* surf2)
         std::unordered_map<unsigned long, void*>::iterator m = texmap().find(h);
         if (m != texmap().end() && m->second == surf2) {
             texmap().erase(m);
-            if (getenv("MA_TRACE_TEXFAIL"))
-                fprintf(stderr, "[texfail] handle %lu unregistered (surface destroyed)\n", h);
+            ma_d3d_handle_recycle(h);
         }
     }
     texrev().erase(r.first, r.second);
@@ -302,32 +321,14 @@ extern "C" void ma_tex_fail_report(const char* where)
 {
     if (!getenv("MA_TRACE_TEXFAIL")) return;
     const long bad = s_texUnreg + s_texNoBits + s_texBadDim;
-    fprintf(stderr, "[texfail] %s: resolved=%ld  FAILED=%ld  (unregistered=%ld  released/no-pixels=%ld  bad-dims=%ld)%s\n",
-            where ? where : "?", s_texOK, bad, s_texUnreg, s_texNoBits, s_texBadDim,
-            (s_texOK == 0 && bad == 0) ? "   <-- NEVER CALLED: this instrument proves nothing" : "");
-    /* S384: report the DELTA as well as the total. The PO's report is time-shaped -- "30 seconds
-       into a dogfight lose object texture" -- so what matters is not the cumulative share of
-       untextured draws (some geometry is legitimately untextured and always has been) but whether
-       that share JUMPS partway through the flight. A cumulative percentage can only ever drift;
-       a per-interval one can step, and a step is the defect. */
-    { static long pTex = 0, pNo = 0;
-      const long dT = s_drawTex - pTex, dN = s_drawNoHandle - pNo;
-      pTex = s_drawTex; pNo = s_drawNoHandle;
-      fprintf(stderr, "[texfail] %s: DRAWS textured=%ld  untextured-handle0=%ld  untextured-resolve-failed=%ld"
-                      "   | this interval: +%ld textured  +%ld untextured  (%.1f%% untextured)%s\n",
-              where ? where : "?", s_drawTex, s_drawNoHandle, s_drawResolveFail, dT, dN,
-              (dT + dN) ? (100.0 * dN / (double)(dT + dN)) : 0.0,
-              (s_drawTex == 0 && s_drawNoHandle == 0) ? "   <-- NEVER CALLED" : ""); }
-    fprintf(stderr, "[texfail] %s: CreateTexture ok=%ld FAILED=%ld%s\n",
-            where ? where : "?", s_ctxOK, s_ctxFail,
-            (s_ctxOK == 0 && s_ctxFail == 0) ? "   <-- NEVER CALLED: the zero means nothing" : "");
-    /* PO-82-leak (S393): is the handle count a fixed WORKING SET or unbounded CHURN? The item's own
-       next question. A working set plateaus early and stays there; churn -- the game re-creating a
-       texture for the same art instead of reusing its handle -- climbs with flight time. Report the
-       high-water handle and the live registry size together: the registry is what actually holds
-       the leaked surfaces, so if it tracks maxHandle the two are the same population. */
-    fprintf(stderr, "[texfail] %s: handles maxHandle=%lu registry=%lu\n",
-            where ? where : "?", (unsigned long)s_texMaxHandle, (unsigned long)texmap().size());
+    static long pTex = 0, pNo = 0;
+    const long dT = s_drawTex - pTex, dN = s_drawNoHandle - pNo;
+    pTex = s_drawTex; pNo = s_drawNoHandle;
+    fprintf(stderr, "[texfail] %s: resolved=%ld failed=%ld  draws tex=%ld bare=%ld miss=%ld (+%ld/+%ld)  create ok=%ld fail=%ld  handles live=%lu max=%lu\n",
+            where ? where : "?", s_texOK, bad,
+            s_drawTex, s_drawNoHandle, s_drawResolveFail, dT, dN,
+            s_ctxOK, s_ctxFail,
+            (unsigned long)texmap().size(), (unsigned long)s_texMaxHandle);
     fflush(stderr);
 }
 /* S328b: the periodic report fires every 20000 calls, so the LAST partial block was never

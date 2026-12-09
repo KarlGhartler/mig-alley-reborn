@@ -75,12 +75,12 @@ These still work, and they override the current directory:
 | `MA_NO_HORPLUS=1` | Keep the old projection. Unset holds vertical field of view and widens a 21:9 view. |
 | `MA_RENDERER=software` | Use the software rasterizer. Unset (and a saved software preference) uses the hardware renderer. `renderer=software` in `ma.cfg` is the same. `MA_NO_HARDWARE=1` also forces software. |
 | `MA_TRACE_VIEWPORT=1` | Log the 3D viewport and, on the software present, the surface, drawable, and fitted rectangle. |
-| `MA_TRACE_PRESENT=1` | Log the software present fit (same line as `MA_TRACE_VIEWPORT` for that path). |
+| `MA_TRACE_PRESENT=1` | Log the canvas fit actually used: canvas size, fitted rectangle, window, drawable. |
+| `MA_TRACE_UI=1` | Log the menu layout choice and the mouse mapping through that same fit. |
+| `MA_TRACE_TEXFAIL=1` | One line per interval: texture resolves, draws, creates, and live handle count. |
 | `MA_TRACE_3D=1` | Log display init, the present gate, and whether the back surface was wired. |
 | `MA_TRACE_PROJ=1` | Log the Hor+ frame aspect and tangents. |
 | `MA_TRACE_PACE=1` | Log the sim-tick deadline every 50 ticks. |
-| `MA_TRACE_TEXFAIL=1` | Log hardware texture create/resolve counts. Use this if a hardware flight is untextured. |
-
 Do not copy `wmig.exe` over `Mig.exe`. The resource loader opens `Mig.exe`
 by that name from the game directory.
 
