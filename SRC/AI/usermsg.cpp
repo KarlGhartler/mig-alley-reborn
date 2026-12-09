@@ -96,6 +96,7 @@ class DecisionAI *  DecisionAI::optiontable[DecisionAI::OPTIONTABLEMAX]={NULL};
 int  DecisionAI::optiontablemax=0;
 
 #include "worldinc.h"
+#include "ma_preset.h"
 #include "ai.h"
 #include "node.h"
 #include "rchatter.h"
@@ -1712,7 +1713,7 @@ void	ArtInt::DisEngageAll(AirStruc* caller, MESSAGE_STRUC* prioritymessage)
 		   AI aircraft only one left the fight (MA_TEST_RCMD, 10 s after Regroup: 4097/4098 kept their targets). Give the order
 		   to every AI aircraft in the group: drop the target, fly TOPCOVER; Rowan's AllOnTopCover -> AllBreakOff then reforms
 		   the group. MA_NO_GROUP_DISENGAGE=1 = Rowan's. */
-		if (!getenv("MA_NO_GROUP_DISENGAGE"))
+		if (!ma_switch_off_flag("MA_NO_GROUP_DISENGAGE"))
 			for (AirStrucPtr lead = leader; lead; lead = lead->fly.nextflight)
 				for (AirStrucPtr foll = lead; foll; foll = foll->Follower())
 				{

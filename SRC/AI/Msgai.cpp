@@ -82,6 +82,7 @@ questions about this file may be asked at http://www.simhq.com/
 //------------------------------------------------------------------------------
 
 #include	"dosdefs.h"
+#include "ma_preset.h"
 	#define F_COMMON
 	#define F_GRAFIX
 	#define F_BATTLE
@@ -118,7 +119,7 @@ AirStrucPtr	ArtInt::ACArray[ACARRAYSIZE]={0};
 //		ENGAGERANGE  	=METRES1000};		//I'm going for him.
 
 
-//ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //Procedure		CheckSequenceAudible
 //Author		Jim Taylor
 //Date			Thu 14 Nov 1996
@@ -139,7 +140,7 @@ bool	FormationItem::PlayerSequenceAudible(FileNum f)
 	}
 	return(false);
 }
-//ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //Procedure		CleanUp
 //Author		Jim Taylor
 //Date			Tue 18 Jun 1996
@@ -157,7 +158,7 @@ void	ArtInt::CleanUp()
 		ACArray[i]=NULL;
 	gunstimer=0;
 }
-//ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //Procedure		Add
 //Author		Jim Taylor
 //Date			Tue 28 May 1996
@@ -189,7 +190,7 @@ bool	ArtInt::Add(AirStrucPtr ac)
 }
 
 
-//ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //Procedure		Remove
 //Author		Jim Taylor
 //Date			Tue 28 May 1996
@@ -215,7 +216,7 @@ bool	ArtInt::Remove(AirStrucPtr ac)
 }
 
 
-//ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //Procedure		Visible
 //Author		Jim Taylor
 //Date			Tue 4 Jun 1996
@@ -330,7 +331,7 @@ int ma_ai_los(AirStrucPtr eye, AirStrucPtr trg, float* azo, float* elo)
 	const double dx = double(trg->World.X - eye->World.X), dy = double(trg->World.Y - eye->World.Y), dz = double(trg->World.Z - eye->World.Z);
 	const double r = sqrt(dx * dx + dy * dy + dz * dz);
 	if (r < 100.0) return MA_VIS_SEEN;
-	{	static int s_terr = -1; if (s_terr < 0) s_terr = getenv("MA_NO_TERRAIN_LOS") ? 0 : 1;
+	{	static int s_terr = -1; if (s_terr < 0) s_terr = ma_switch_off_flag("MA_NO_TERRAIN_LOS") ? 0 : 1;
 		if (s_terr) {	/* MA-AI-TERRAIN-LOS-1: re-sampled every 8th call per pair (cheap, and no wall clock) */
 			static struct { int e, t, left; bool m; } c[512];
 			const int ei = int(eye->uniqueID.count), ti = int(trg->uniqueID.count);
@@ -382,7 +383,7 @@ int ma_ai_los(AirStrucPtr eye, AirStrucPtr trg, float* azo, float* elo)
 		/* MA-SABRE-SA-2 (PO 10-30: "the MiG's forward view is also compromised when there are multiple aircraft in the forward
 		   quadrant. It's like looking through a cage with very thick bars"). One aircraft ahead: he moves his head round the bar.
 		   Two or more within 45 deg of the nose and 3 km: one behind a bar is hidden (the 1-3 s grace still applies). Opt-in MA_VIS_MIGCAGE=1. */
-		static int s_cage = -1; if (s_cage < 0) s_cage = getenv("MA_NO_VIS_MIGCAGE") ? 0 : 1;	/* PO 10-30: on by default */
+		static int s_cage = -1; if (s_cage < 0) s_cage = ma_switch_off_flag("MA_NO_VIS_MIGCAGE") ? 0 : 1;	/* PO 10-30: on by default */
 		if (s_cage && v == MIG15 && f > 0 && az < 45.0 && ma_mig_bar(atan2(s, f) * 57.29578, el)) {
 			int n = 0;
 			for (MobileItemPtr e = mobileitem::ACHead(); e && n < 2; e = e->nextmobile) {
@@ -392,7 +393,7 @@ int ma_ai_los(AirStrucPtr eye, AirStrucPtr trg, float* azo, float* elo)
 				if ((ox * Fx + oy * Fy + oz * Fz) / orr > 0.7071) n++; }
 			if (n >= 2) { ma_vis_cage_all++; return MA_VIS_AIRFRAME; }
 		}
-		static int s_mr = -1; if (s_mr < 0) s_mr = getenv("MA_NO_VIS_MIGREAR") ? 0 : 1; if (v == MIG15) ma_vis_mig_calls++;
+		static int s_mr = -1; if (s_mr < 0) s_mr = ma_switch_off_flag("MA_NO_VIS_MIGREAR") ? 0 : 1; if (v == MIG15) ma_vis_mig_calls++;
 		if (s_mr && v == MIG15 && ((az > 150 && el < 40.0) || (az >= 115 && az <= 130 && el > -10.0 && el < 70.0))) { ma_vis_rear = 1; ma_vis_rear_all++; return MA_VIS_AIRFRAME; }
 		if (el < lim) return MA_VIS_AIRFRAME;
 	}
@@ -412,7 +413,7 @@ int ma_ai_los(AirStrucPtr eye, AirStrucPtr trg, float* azo, float* elo)
 }
 bool ma_ai_sees(AirStrucPtr eye, AirStrucPtr trg)	/* AI-VIS-1: true unless the line of sight is blocked (or MA_NO_AI_VIS) */
 {
-	static int on = -1; if (on < 0) on = getenv("MA_NO_AI_VIS") ? 0 : 1;
+	static int on = -1; if (on < 0) on = ma_switch_off_flag("MA_NO_AI_VIS") ? 0 : 1;
 	if (!on || !eye || !trg || eye->AcIsPlayer()) return true;
 	const int w = ma_ai_los(eye, trg, NULL, NULL);
 	return w == MA_VIS_SEEN || w == MA_VIS_NOMODEL;
@@ -457,7 +458,7 @@ static bool ma_on_tail(AirStrucPtr b, AirStrucPtr v)	// b within 1.5 km of v, be
 }
 static void ma_ai_support(AirStrucPtr eye)
 {
-	static int off = -1, tr = 0; static unsigned long nsw = 0; if (off < 0) { off = getenv("MA_NO_SUPPORT") ? 1 : 0; tr = getenv("MA_TRACE_SUPPORT") ? 1 : 0; }
+	static int off = -1, tr = 0; static unsigned long nsw = 0; if (off < 0) { off = ma_switch_off_flag("MA_NO_SUPPORT") ? 1 : 0; tr = getenv("MA_TRACE_SUPPORT") ? 1 : 0; }
 	if (off || !eye || eye->AcIsPlayer() || int(eye->ai.combatskill) < int(SKILL_REGULAR) || ma_regroup_hold(eye)) return;
 	static struct { int id, cs; } st[1024]; const int id = int(eye->uniqueID.count); auto& s = st[(unsigned(id) * 2654435761u >> 8) & 1023];
 	if (s.id != id) { s.id = id; s.cs = 0; }
@@ -540,7 +541,7 @@ static void ma_trace_headon(AirStrucPtr eye)
    -- at most once in 10 s per pilot. Both sides. MA_NO_AWARE=1 = Rowan's; MA_TRACE_AWARE=1 prints each warning. */
 static void ma_ai_aware(AirStrucPtr eye)
 {
-	static int off = -1, tr = 0; static unsigned long nw = 0; if (off < 0) { off = getenv("MA_NO_AWARE") ? 1 : 0; tr = getenv("MA_TRACE_AWARE") ? 1 : 0; }
+	static int off = -1, tr = 0; static unsigned long nw = 0; if (off < 0) { off = ma_switch_off_flag("MA_NO_AWARE") ? 1 : 0; tr = getenv("MA_TRACE_AWARE") ? 1 : 0; }
 	if (off || !eye || eye->AcIsPlayer() || eye->Status.deaded || eye->movecode != AUTO_COMBAT) return;
 	static struct { int id, cs, quiet; unsigned h; } st[1024]; const int id = int(eye->uniqueID.count); auto& s = st[(unsigned(id) * 2654435761u >> 8) & 1023];
 	if (s.id != id) { s.id = id; s.cs = 0; s.quiet = 0; s.h = unsigned(id) * 2246822519u; }
@@ -633,7 +634,7 @@ bool ma_inner_reckless(AirStrucPtr a)	/* the firefighter has the controls: no br
 }
 static void ma_inner_tick(AirStrucPtr eye)
 {
-	static int on = -1, tr = 0, nt = 0; if (on < 0) { on = getenv("MA_NO_INNER") ? 0 : 1;	/* PO 10-31: on by default */ tr = getenv("MA_TRACE_INNER") ? 1 : 0; }
+	static int on = -1, tr = 0, nt = 0; if (on < 0) { on = ma_switch_off_flag("MA_NO_INNER") ? 0 : 1;	/* PO 10-31: on by default */ tr = getenv("MA_TRACE_INNER") ? 1 : 0; }
 	static int s_aip = -1; if (s_aip < 0) s_aip = getenv("MA_AI_PILOT") ? 1 : 0;
 	if (!on || !eye || (eye->AcIsPlayer() && !s_aip)) return;	// the census seat (MA_AI_PILOT) is flown by the AI, so it gets a mind too
 	const int id = int(eye->uniqueID.count);
@@ -799,7 +800,7 @@ void ma_ai_vis_tick(AirStrucPtr eye)
 						int(eye->shape), eye->ai.homebase ? "yes" : "NONE", dkm, avail, need, need >= 0 && need > avail, int(eye->ai.manoeuvre)); } } } }
 	{	/* MA-ENGINE-SEIZE-1 follow-up: a pilot gliding on a seized engine below ~600 m above the ground in combat bails out
 		   (Rowan's BAILOUT -> SimpleBailOut). MA_NO_DEADSTICK_BAIL=1 off; MA_TRACE_SEIZE prints it. */
-		static int s_off = -1; if (s_off < 0) s_off = getenv("MA_NO_DEADSTICK_BAIL") ? 1 : 0;
+		static int s_off = -1; if (s_off < 0) s_off = ma_switch_off_flag("MA_NO_DEADSTICK_BAIL") ? 1 : 0;
 		if (!s_off && eye && !eye->AcIsPlayer() && !eye->Status.deaded && eye->movecode == AUTO_COMBAT && eye->ai.manoeuvre != MANOEUVRE_BAILOUT
 		    && (AircraftAnimData*)eye->Anim && ((AircraftAnimData*)eye->Anim)->ENGINELEFTIN == BS_DEAD)
 		{
@@ -826,7 +827,7 @@ void ma_ai_vis_tick(AirStrucPtr eye)
 	{	static int s_g = -1; static int s_sh[8]; if (s_g < 0) s_g = getenv("MA_TRACE_GUNS") ? 1 : 0;	/* MA-KILLRATIO-1: virtual guns per type, once */
 		if (s_g && eye) { int q; for (q = 0; q < 8 && s_sh[q] && s_sh[q] != int(eye->shape); q++) ; if (q < 8 && !s_sh[q]) { s_sh[q] = int(eye->shape);
 			fprintf(stderr, "[guns] shape=%d noGuns=%d\n", int(eye->shape), int(eye->classtype->noGuns)); } } }
-	static int tr = -1, on = -1; if (tr < 0) { tr = getenv("MA_TRACE_VIS") ? 1 : 0; on = getenv("MA_NO_AI_VIS") ? 0 : 1; }
+	static int tr = -1, on = -1; if (tr < 0) { tr = getenv("MA_TRACE_VIS") ? 1 : 0; on = ma_switch_off_flag("MA_NO_AI_VIS") ? 0 : 1; }
 	if ((!tr && !on) || !eye || eye->AcIsPlayer() || !eye->ai.unfriendly || eye->ai.unfriendly->Status.size != AIRSTRUCSIZE) return;
 	AirStrucPtr trg = AirStrucPtr(eye->ai.unfriendly);
 	{	/* MA-AI-TERRAIN-LOS-1 self-test (MA_TRACE_TERRLOS=1, first 3 pilots): from 50 m above the ground under him, look 30 km
@@ -912,10 +913,10 @@ bool	ArtInt::Seen(AirStrucPtr eye,AirStrucPtr trg)
 	   fighter class: B-29, B-26, F-80, F-84) are, so the cockpit blind spots do not stop it finding them. Without this the
 	   QM 8 top cover never spotted the B-29s 4 km below (strikeI v strikeJ). Fighters (the Sabres) are not reported.
 	   MA_NO_GCI=1 = off. */
-	static int s_gci = -1; if (s_gci < 0) s_gci = getenv("MA_NO_GCI") ? 0 : 1;
+	static int s_gci = -1; if (s_gci < 0) s_gci = ma_switch_off_flag("MA_NO_GCI") ? 0 : 1;
 	const bool gci = s_gci && eye->nationality == NAT_RED && trg->nationality == NAT_BLUE && !eye->ai.unfriendly
 		&& trg->classtype->aerobaticfactor < AEROBATIC_FIGHTER;
-	if (!gci && eye != trg && eye->nationality != trg->nationality && eye->ai.unfriendly != trg && !eye->AcIsPlayer() && !getenv("MA_NO_AI_VIS")) {
+	if (!gci && eye != trg && eye->nationality != trg->nationality && eye->ai.unfriendly != trg && !eye->AcIsPlayer() && !ma_switch_off_flag("MA_NO_AI_VIS")) {
 		const int w = ma_ai_los(eye, trg, NULL, NULL);	// AI-VIS-1: never spot what the pilot cannot see
 		if (w != MA_VIS_SEEN && w != MA_VIS_NOMODEL) return(false);
 	}
@@ -1046,7 +1047,7 @@ bool	ArtInt::Seen(AirStrucPtr eye,AirStrucPtr trg)
 }
 
 
-//ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //Procedure		VisibleCheck
 //Author		Jim Taylor
 //Date			Mon 3 Jun 1996
@@ -1179,7 +1180,7 @@ void	ArtInt::ReallyExpandMigs(AirStrucPtr placeholder)
 	placeholder->movecode=AUTO_NOPPILOT;
 }
 
-//ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //Procedure		VisibleAcCheck
 //Author		R. Hyde 
 //Date			Fri 27 Feb 1998
@@ -1349,7 +1350,7 @@ void	ArtInt::VisibleAcCheck()
 }
 
 
-//DeadCode RDH 27Mar98 //ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//DeadCode RDH 27Mar98 //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //DeadCode RDH 27Mar98 //Procedure		DoesFriendNeedHelp
 //DeadCode RDH 27Mar98 //Author		Jim Taylor
 //DeadCode RDH 27Mar98 //Date			Tue 4 Jun 1996
@@ -1395,7 +1396,7 @@ void	ArtInt::VisibleAcCheck()
 //DeadCode RDH 27Mar98 			}
 //DeadCode RDH 27Mar98 	return(false);
 //DeadCode RDH 27Mar98 }
-//DeadCode RDH 27Mar98 //ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//DeadCode RDH 27Mar98 //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //DeadCode RDH 27Mar98 //Procedure		SpottedNeutral
 //DeadCode RDH 27Mar98 //Author		Jim Taylor
 //DeadCode RDH 27Mar98 //Date			Tue 4 Jun 1996
@@ -1413,7 +1414,7 @@ void	ArtInt::VisibleAcCheck()
 //DeadCode RDH 27Mar98 }
 //DeadCode RDH 27Mar98 
 //DeadCode RDH 27Mar98 
-//DeadCode RDH 27Mar98 //ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//DeadCode RDH 27Mar98 //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //DeadCode RDH 27Mar98 //Procedure		SpottedNewUnfriendly
 //DeadCode RDH 27Mar98 //Author		Jim Taylor
 //DeadCode RDH 27Mar98 //Date			Tue 22 Oct 1996
@@ -1444,7 +1445,7 @@ void	ArtInt::VisibleAcCheck()
 //DeadCode RDH 27Mar98 		}
 //DeadCode RDH 27Mar98 	return(false);
 //DeadCode RDH 27Mar98 }
-//DeadCode RDH 27Mar98 //ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//DeadCode RDH 27Mar98 //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //DeadCode RDH 27Mar98 //Procedure		SpottedUnfriendly
 //DeadCode RDH 27Mar98 //Author		Jim Taylor
 //DeadCode RDH 27Mar98 //Date			Tue 4 Jun 1996
@@ -1599,7 +1600,7 @@ void	ArtInt::VisibleAcCheck()
 //DeadCode RDH 27Mar98 	}
 //DeadCode RDH 27Mar98 	return(true);
 //DeadCode RDH 27Mar98 }
-//DeadCode RDH 27Mar98 //ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//DeadCode RDH 27Mar98 //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //DeadCode RDH 27Mar98 //Procedure		SpottedUnknown
 //DeadCode RDH 27Mar98 //Author		Jim Taylor
 //DeadCode RDH 27Mar98 //Date			Tue 4 Jun 1996
@@ -1642,7 +1643,7 @@ void	ArtInt::VisibleAcCheck()
 //DeadCode RDH 27Mar98 
 //DeadCode RDH 27Mar98 
 
-//DEADCODE RDH 13/06/99 //ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//DEADCODE RDH 13/06/99 //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //DEADCODE RDH 13/06/99 //Procedure		AttackSpareInLeadersFlight
 //DEADCODE RDH 13/06/99 //Author		Jim Taylor
 //DEADCODE RDH 13/06/99 //Date			Tue 4 Jun 1996
@@ -1689,7 +1690,7 @@ void	ArtInt::VisibleAcCheck()
 //DEADCODE RDH 13/06/99 	}
 //DEADCODE RDH 13/06/99 	return(false);
 //DEADCODE RDH 13/06/99 }
-//ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //Procedure		AttackSpareInLeadersGroup
 //Author		 //RDH 13/06/99
 //Date			
@@ -1741,7 +1742,7 @@ bool	ArtInt::LeadersGroupInCombat(AirStruc* eye)
 	}
 	return (incombat);
 }
-//ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //Procedure		AttackSpareInLeadersGroup
 //Author		 //RDH 13/06/99
 //Date			
@@ -1850,7 +1851,7 @@ bool	ArtInt::AttackSpareInLeadersGroup(AirStruc* eye)
 }
 
 
-//DeadCode RDH 27Mar98 //ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//DeadCode RDH 27Mar98 //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //DeadCode RDH 27Mar98 //Procedure		SetEngage
 //DeadCode RDH 27Mar98 //Author		Jim Taylor
 //DeadCode RDH 27Mar98 //Date			Mon 10 Jun 1996
@@ -2075,7 +2076,7 @@ bool	ArtInt::AttackSpareInLeadersGroup(AirStruc* eye)
 //DeadCode RDH 27Mar98 	}
 //DeadCode RDH 27Mar98 	RETURN	(trg);
 //DeadCode RDH 27Mar98 }
-//DeadCode RDH 27Mar98 //ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//DeadCode RDH 27Mar98 //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //DeadCode RDH 27Mar98 //Procedure		nextfl
 //DeadCode RDH 27Mar98 //Author		Jim Taylor
 //DeadCode RDH 27Mar98 //Date			Wed 26 Jun 1996
@@ -2124,7 +2125,7 @@ bool	ArtInt::AttackSpareInLeadersGroup(AirStruc* eye)
 //DeadCode RDH 27Mar98 	return(NULL);
 //DeadCode RDH 27Mar98 }
 
-//ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //Procedure		CountFormation
 //Author		Jim Taylor
 //Date			Mon 10 Jun 1996
@@ -2231,7 +2232,7 @@ int		ArtInt::CountFormationSize(AirStrucPtr trg)
 
 
 
-//ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //Procedure		SameFlight
 //Author		Jim Taylor
 //Date			Tue 25 Jun 1996
@@ -2616,7 +2617,7 @@ void	FormationItem::BreakForm()
 //DeadCode DAW 29Jun99 	leader=NULL;
 }
 
-//ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //Procedure		BreakForm
 //Author		Jim Taylor
 //Date			Thu 3 Jun 1999
@@ -2697,7 +2698,7 @@ void	AirStruc::BreakForm()
 }
 
 
-//ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //Procedure		PlayerHitConvoy
 //Author		R. Hyde 
 //Date			Thu 12 Dec 1996
@@ -2765,7 +2766,7 @@ void	AirStruc::BreakForm()
 //DeadCode DAW 27Jun99 			   p->waypoint->target=f->follower;
 //DeadCode DAW 27Jun99 }
 
-//ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //Procedure		ProcessWPEvents
 //Author		R. Hyde 
 //Date			Fri 27 Feb 1998
@@ -2792,7 +2793,7 @@ void	ArtInt::ProcessWPEvents()
 //TempCode RDH 27Mar98 	}else if (trg is not escorting)
 //TempCode RDH 27Mar98 		LaunchMiGs(trg, ATTACKWEAKNESSES);
 }
-//ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //Procedure		LaunchMiGs
 //Author		R. Hyde 
 //Date			Fri 27 Feb 1998
@@ -2900,7 +2901,7 @@ void	ArtInt::LaunchMiGs(AirStruc* trg,tAggressionLevel al)
 
 }
 
-//ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 //Procedure		VisibleContrailsCheck
 //Author		R. Hyde 
 //Date			Tue 3 Mar 1998

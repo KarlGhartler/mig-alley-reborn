@@ -5,10 +5,11 @@ Empire source release and the community Linux port. The program is
 `wmig.exe`. It reads a MiG Alley install you already own. This repository
 does not contain the game.
 
-The sim still steps every 20 ms (50 Hz), which is Rowan's timer. The
-flight-model numbers Rowan shipped are the defaults. Later changes from
-the Linux port are opt-in, or they are listed as still on in
-[docs/BEHAVIOR_CHANGES.md](docs/BEHAVIOR_CHANGES.md).
+The sim still steps every 20 ms (50 Hz), which is Rowan's timer. Leave
+`MA_SIM_TICK_MS` unset. The default preset is **enhanced**: the
+linux-port author's on-by-default physics and AI. **classic** is Rowan,
+including the bug fixes turned off, and is what a parity flight should
+use. See [docs/BEHAVIOR_CHANGES.md](docs/BEHAVIOR_CHANGES.md).
 
 ## What you need
 
@@ -46,29 +47,34 @@ A binary is also attached to each successful GitHub Actions run as the
 artifact `wmig-win32` (the exe and the DLLs above). This repository does
 not publish a GitHub Release.
 
-## Rowan defaults
+## Presets
 
-Unset, the engine uses Rowan's Mach bands and Rowan's fighter decisions.
-Set a variable only when you want the Linux port's alternative.
+`enhanced` is the default. It is the linux-port author's on-by-default
+set: F-86E Mach 8/9, MiG-15 Mach 0.86/0.96, the ACL hero doctrine, the
+Shaw layer, AI hunt, fatigue, the visibility rules, the gun corrections,
+engine seize, bingo, and the other rows in
+[docs/BEHAVIOR_CHANGES.md](docs/BEHAVIOR_CHANGES.md).
 
-| Variable | Default (Rowan) | Opt-in |
-|---|---|---|
-| `MA_F86E_ALLFLYING_MACH=1` | F-86E fade 0.85 / 0.97 | No Mach fade (8 / 9) |
-| `MA_MIG15_PLACARD_MACH=1` | MiG-15 fade 0.3 / 0.9 | Placard fade 0.86 / 0.96 |
-| `MA_ACL_HERO=on` | Rowan's ACM | Compiled-in doctrine for every fighter |
-| `MA_SHAW=1` | Rowan chooses the manoeuvre | Shaw / period layer |
-| `MA_AI_HUNT=1` | Threat and aggression start at 0 | Fighters start hunting |
+`classic` is Rowan 1.23 for every one of those rows, including the bug
+fixes. Parity flights in [docs/PARITY.md](docs/PARITY.md) use it.
 
-Leave `MA_SIM_TICK_MS` unset. That variable changes the 20 ms step, and
-the flight model was tuned for that step.
+```bat
+set MA_PRESET=classic
+```
 
-Some other Linux-port changes are still on: pilot fatigue, visibility
-and terrain line of sight, the MiG gun correction, engine seize, bingo
-fuel, and others. Each one has a switch, a Rowan value, a port value,
-and the reason the author changed it, in
-[docs/BEHAVIOR_CHANGES.md](docs/BEHAVIOR_CHANGES.md). Comparing a flight
-with BDG's `Mig.exe` is described in [docs/PARITY.md](docs/PARITY.md).
-`MA_FLIGHTLOG=1` writes one CSV row per tick and does nothing when unset.
+Or, in `ma.cfg` next to the install (or pointed at by `MA_CONFIG`):
+
+```
+preset=classic
+```
+
+`MA_PRESET` wins over the file. An `MA_*` variable you set yourself wins
+over the preset. `MA_NO_FATIGUE=0` keeps fatigue on under classic.
+`MA_SHAW_STEER`, `MA_SABRE_BNZ`, `MA_MIG_SLASH`, `MA_SABRE_CLIMB`,
+`MA_SABRE_FAR_YOYO`, and `MA_ACL_PANIC` stay off in both presets unless
+you set them. Startup writes the preset and every resolved switch to
+stderr. `MA_FLIGHTLOG=1` writes one CSV row per tick and does nothing
+when unset.
 
 ## Build
 

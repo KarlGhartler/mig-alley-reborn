@@ -75,16 +75,14 @@ before.
 cd /d "E:\GAMES\90s flight sims\Mig Alley\mig"
 set MA_FLIGHTLOG=1
 set MA_FLIGHTLOG_PATH=C:\temp\mig-parity\live.csv
-set MA_SKILL_SPREAD=0
+set MA_PRESET=classic
 wmig.exe
 ```
 
-`MA_SKILL_SPREAD=0` keeps quick-mission pilots on one skill for the
-flight, which is what Rowan does. The other switches in
-`docs/BEHAVIOR_CHANGES.md` are still at this build's defaults. Set the
-`MA_NO_*` opt-outs listed there before treating a delta as a port bug.
-BDG's own patches are not in this source, so a match is not guaranteed
-even then.
+`MA_PRESET=classic` is Rowan for every physics and AI change in
+`docs/BEHAVIOR_CHANGES.md`, including the bug fixes. The stderr
+`[preset]` lines are the list of what actually ran. BDG's own patches
+are not in this source, so a match is not guaranteed even then.
 
 3. In the game, turn wind and gusts off. Set the gun camera to record
    from the start of the 3D view (the viewer options: camera on at
@@ -144,7 +142,7 @@ wmig.exe
 ```bat
 set MA_FLIGHTLOG=1
 set MA_FLIGHTLOG_PATH=C:\temp\mig-parity\wmig.csv
-set MA_SKILL_SPREAD=0
+set MA_PRESET=classic
 wmig.exe
 ```
 
@@ -156,16 +154,13 @@ What a difference is allowed to mean:
 - **A few centimetres, one angle step.** Replay block framing and the
   one-tick lead-in. Not a flight-model change.
 - **A growing split in altitude, speed, or Mach from the first
-  seconds.** The two sims are not integrating the same aircraft. On
-  this build the first places to look are the switches still on by
-  default (fatigue, the MiG gun fix, engine seize) and BDG's own
-  flight-model patches, which this tree does not contain. Mach bands,
-  the hero doctrine, Shaw, and AI hunt are already Rowan unless you
-  set their opt-in variables.
+  seconds.** The two sims are not integrating the same aircraft. With
+  `MA_PRESET=classic` the port's own deviations are off, so the
+  remaining difference is BDG's flight-model patches, which this tree
+  does not contain, or a bug in the port.
 - **The same path, then a sudden manoeuvre change.** Autopilot and
-  spotting, not the wing. Visibility, lookout, GCI, and the skill
-  spread are on in this build. `MA_SKILL_SPREAD=0` removes only the
-  last of those.
+  spotting. Confirm the `[preset]` log says classic. A switch you set
+  in the environment overrides the preset.
 - **`frametime_cs` other than 2.** The log is not a 20 ms tape. Do not
   compare that run. Do not set `MA_SIM_TICK_MS`.
 

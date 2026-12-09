@@ -1,6 +1,6 @@
 # Behavior changes in the sim-museum linux-port
 
-This note records every gameplay, physics, and AI change the linux-port author made that this port either put back behind an opt-in switch or still runs by default. Rowan Software's 1999 behavior stays the default wherever this port already restored it. Nothing in this document changes a default.
+This note records every gameplay, physics, and AI change the linux-port author made. The running default is the **enhanced** preset: the fork's on-by-default physics and AI, including the Mach bands, the ACL hero doctrine, the Shaw layer, and AI hunt. **classic** turns every one of those deviations off, including the bug fixes, so a flight can be compared with Rowan 1.23. Set `MA_PRESET=classic` or `MA_PRESET=enhanced`, or put `preset=classic` in `ma.cfg`. An `MA_*` variable that is already set wins over the preset. `0`, `off`, `false`, or `no` on a `MA_NO_*` or `MA_*_ROWAN` flag leaves that feature on.
 
 The author is the GitHub user `sim-museum` (committer name `curator`). Commit messages refer to the product owner as "PO". Many commits are `Co-Authored-By: Claude Opus 4.5`. The work lives on `github.com/sim-museum/mig_src`, branch `linux-port`.
 
@@ -20,40 +20,56 @@ The 20 ms / 50 Hz sim tick is not one of these changes. The port's timer had bee
 
 Rendering, UI, input, and network switches are left out. There are several hundred `MA_*` variables, and most of them only trace, draw, or speak.
 
+## Presets
+
+Startup prints `[preset]` lines to stderr: the preset name, where it came from, and every switch below with the value that won (`env` if you set it, `preset` otherwise).
+
+| Preset | What it selects |
+| --- | --- |
+| `enhanced` | The author's on-by-default set. Mach bands 8/9 and 0.86/0.96, ACL hero, Shaw (and its BFM and Sabre-period rules), AI hunt, and every row below that the fork left on. |
+| `classic` | Rowan. Every row below is the Rowan column, including the bug fixes. This is the parity baseline in `docs/PARITY.md`. |
+
+`MA_PRESET` wins over `ma.cfg`. The file is `MA_CONFIG` if that is set, otherwise `$BOB_GAME_DIR/ma.cfg`, otherwise `ma.cfg` in the current directory. A line `preset=classic` or `preset=enhanced` is enough. No preset and no variable means enhanced.
+
+`MA_SHAW_STEER`, `MA_SABRE_BNZ`, `MA_MIG_SLASH`, `MA_SABRE_CLIMB`, `MA_SABRE_FAR_YOYO`, and `MA_ACL_PANIC` stay unset in both presets. `MA_SIM_TICK_MS` is never written. Leave it unset.
+
+`MA_AI_HUNT` does nothing while `MA_NO_AI_ZEROINIT` is active. Classic sets that flag, so a hunt override under classic also needs `MA_NO_AI_ZEROINIT=0`.
+
 ## Summary
 
-"Our default" is what `wmig.exe` does with no `MA_*` variable set.
+Enhanced is the default. Classic forces the Rowan column.
 
-| Change | Rowan | Fork | Switch | Our default | Assessment |
+| Change | Rowan | Fork | Switch | Enhanced | Known risks |
 | --- | --- | --- | --- | --- | --- |
-| F-86E Mach fade | 0.85 / 0.97 | 8 / 9 (no fade) | `MA_F86E_ALLFLYING_MACH=1` | Rowan | Historical intent, over-reached |
-| MiG-15 Mach fade | 0.3 / 0.9 | 0.86 / 0.96 | `MA_MIG15_PLACARD_MACH=1` | Rowan | Historical-accuracy fix |
-| ACL "hero" doctrine | Rowan's manoeuvre picker | Compiled-in `ma_period1` for every fighter | `MA_ACL_HERO=on` | Rowan | Historical intent, a new AI |
-| Shaw picture, BFM, Sabre period | Rowan chooses | Shaw / period layer chooses for heroes | `MA_SHAW=1` | Rowan | Historical intent, a new AI |
-| AI hunt | Aggression and threat left 0 | Fighters `BANDITANYWHERE`; UN attack-anything; MiGs split-force | `MA_AI_HUNT=1` | Rowan | Historical intent, chosen enums |
-| Uninitialised AI fields | Win32 pages were zero; the port's heap was junk | Explicit zeros at creation | `MA_NO_AI_ZEROINIT=1` restores junk | Zeros (on) | Bug fix |
-| Pilot fatigue | None | G, stick force, adverse yaw; Sabres tire less | `MA_NO_FATIGUE=1` | On | Historical model, author coefficients |
-| Theory of mind | None | A model of the bandit from what is visible | `MA_NO_TOM=1` | On (needs fatigue) | Taste, with a Shaw citation |
-| AI line of sight | Tracks the true position through terrain and the cockpit | Drops a bogey that stays hidden | `MA_NO_AI_VIS=1` | On | Bug fix |
-| Terrain masking | No terrain test | Sample the ground every 300 m | `MA_NO_TERRAIN_LOS=1` | On | Bug fix |
-| MiG cage and rear view | Full view | Headrest bars and a blocked rear sector | `MA_NO_VIS_MIGCAGE=1`, `MA_NO_VIS_MIGREAR=1` | On | Historical-accuracy fix |
-| Red GCI | Spotting only | Ground radar points Red flights at UN bombers and fighter-bombers | `MA_NO_GCI=1` | On | Historical intent, also a mission fix |
-| Sabre lookout | Committed for up to 20 s | Re-scans visible MiGs on a skill timer | `MA_NO_SABRE_LOOKOUT=1` | On | Taste, measured against the census |
-| Mutual support | No break call | A wingman warns an unaware partner | `MA_NO_SUPPORT=1` | On | Taste |
-| Awareness at first hit | No such reaction | A hit wakes the pilot | `MA_NO_AWARE=1` | On | Bug / taste |
-| Inner world | Morale only | Fear, character mix, firefighter | `MA_NO_INNER=1` | On | Taste |
-| MiG head-on cannon | Lead-turn offset, no shot | Cannon from 1.1 km to 500 m, line-up from 2.5 km | `MA_NO_HEADON_GUNS=1` | On | Bug fix plus Shaw |
-| Engine seize | Damage never grows | `BS_DAMLV2` climbs 0.7/s to seized in ~2 min | `MA_NO_ENGINE_SEIZE=1` | On | Realism fix, chosen time |
-| `AircraftDamaged()` | Stub, always false | True at heavy smoke or a seized engine | `MA_NO_AC_DAMAGED=1` | On | Bug fix (the stub) |
-| Dead-stick bail | Glides | Bail below ~600 m in combat on a dead engine | `MA_NO_DEADSTICK_BAIL=1` | On | Taste, follows the seize |
-| Strike bingo RTB | Radio only; rendezvous stub is empty | Package goes home when every fighter is at bingo | `MA_NO_BDG_BINGO=1` | On | Bug fix, ported from BDG |
-| Bingo tick | `FuelShort` only at manoeuvre SELECT | Every 10 s a short fighter is sent to SELECT | `MA_NO_BINGO_TICK=1` | On | Bug fix |
-| NR-23 rate | 10 cs/shell, 600 rds/min | 7 cs/shell, ~857 rds/min | `MA_NR23_ROWAN=1` | Fork rate | Historical-accuracy fix |
-| AI ammunition | One round off per burst | Rounds equal to the virtual guns in the burst | `MA_AI_AMMO_ROWAN=1` | Fork count | Bug fix plus history |
-| MiG virtual guns | Each stream fans over `noGuns` (4) | N-37 counts as 1, NR-23 pair as 2 | `MA_NO_GUNFIX=1` | Fork count | Bug fix |
-| Quick-mission skill | One skill for the whole flight | MiG flight−0..5; UN flight−3..+3 | `MA_SKILL_SPREAD=0` | Spread on | Taste, reusing Rowan's MiG rule |
-| Padlock line of sight | Padlock holds through terrain | Padlock releases when the line of sight is blocked | `MA_NO_PADLOCK_LOS=1` | On | Bug fix |
-| Group disengage | Order written on the leader only | Every AI aircraft in the group drops its target | `MA_NO_GROUP_DISENGAGE=1` | On | Bug fix |
+| F-86E Mach fade | 0.85 / 0.97 | 8 / 9 (no fade) | `MA_F86E_ALLFLYING_MACH=1` | Fork | Same-day revert of a 0.90–1.05 fade (`ecc580c` then `278b6eb`). 8/9 is a sentinel, and one scalar clears every surface. |
+| MiG-15 Mach fade | 0.3 / 0.9 | 0.86 / 0.96 | `MA_MIG15_PLACARD_MACH=1` | Fork | 0.86/0.96 are the author's ends, not a quoted table. |
+| ACL hero doctrine | Rowan's picker | `ma_period1` for every fighter | `MA_ACL_HERO=on` | Fork | Replaces manoeuvre choice. Weights are census-tuned. The check cited is one quick mission. |
+| Shaw / BFM / Sabre period | Rowan chooses | Shaw layer | `MA_SHAW=1` | Fork | Later commits flipped individual rules after census. BFM and the period rules ride along unless `MA_NO_SHAW_BFM` / `MA_NO_SABRE_PERIOD`. |
+| AI hunt | Zeros | `BANDITANYWHERE`; UN attack-anything; MiGs split-force | `MA_AI_HUNT=1` | Fork | The enums are not from a manual. Ignored when `MA_NO_AI_ZEROINIT` is active. |
+| Uninitialised AI fields | Win32 pages were zero; the port's heap is junk | Explicit zeros | `MA_NO_AI_ZEROINIT=1` restores junk | Zeros | Classic turns this off on purpose, so aggression can be heap noise. |
+| Pilot fatigue | None | G, stick force, adverse yaw | `MA_NO_FATIGUE=1` | On | Coefficients were refit after the census cut MiG kills 9 to 4 and tired MiGs flew into the ground. |
+| Theory of mind | None | Model of the visible bandit | `MA_NO_TOM=1` | On | Rates are the author's, ported from another title. Stays off when fatigue is off. |
+| AI line of sight | Tracks through cover | Drops a hidden bogey | `MA_NO_AI_VIS=1` | On | The first commit missed shape `CMIG15` until `f0f0394`. Grace times are chosen. |
+| Terrain masking | None | Sample every 300 m | `MA_NO_TERRAIN_LOS=1` | On | Unloaded ground reads as sea level, so missing terrain never hides anyone. |
+| MiG cage and rear view | Full view | Bars and a blocked rear sector | `MA_NO_VIS_MIGCAGE=1`, `MA_NO_VIS_MIGREAR=1` | On | One comment still says the cage is opt-in. Rear view swung a census from 7:13 to 0:25. |
+| Red GCI | Spotting only | Radar points Red at bombers and fighter-bombers | `MA_NO_GCI=1` | On | Sabres are never reported. That filter is the author's. |
+| Sabre lookout | Up to 20 s committed | Re-scan on a skill timer | `MA_NO_SABRE_LOOKOUT=1` | On | The first cut dropped Sabre lead-aim frames from 623 to 29. Timers were then revised. |
+| Mutual support | No break call | Wingman warns a partner | `MA_NO_SUPPORT=1` | On | Reach of 3-12 km is chosen. No manual citation. |
+| Awareness at first hit | None | A hit wakes the pilot | `MA_NO_AWARE=1` | On | The reaction size is the author's. The commit record beyond PO 10-31 is thin. |
+| Inner world | Morale only | Fear, character, firefighter | `MA_NO_INNER=1` | On | Exists so later systems have a number to read. Panic that uses it stays opt-in. |
+| MiG head-on cannon | Offset, no shot | Fire 1.1-0.5 km, line up from 2.5 km | `MA_NO_HEADON_GUNS=1` | On | Distances are the author's. The first aim sat 6-7 degrees low and was revised. Three fights in the trace. |
+| Engine seize | Damage never grows | +0.7/s, seized in ~2 min | `MA_NO_ENGINE_SEIZE=1` | On | 0.7/s and two minutes are not from a manual. The player's engine seizes too. |
+| AircraftDamaged | Stub, always false | True at heavy smoke or seized | `MA_NO_AC_DAMAGED=1` | On | Only the engine counts. It wakes every Rowan reaction that reads the stub. |
+| Dead-stick bail | Glides | Bail below ~600 m | `MA_NO_DEADSTICK_BAIL=1` | On | ~600 m is the author's. The comment is the whole rationale. |
+| Strike bingo RTB | Radio only | Package goes home when every fighter is at bingo | `MA_NO_BDG_BINGO=1` | On | "All fighters" is the author's restatement of a BDG patch note. |
+| Bingo tick | FuelShort only at SELECT | Calls it every 10 s | `MA_NO_BINGO_TICK=1` | On | The 10 s period can pull a pilot out of a long manoeuvre. |
+| NR-23 rate | 10 cs, 600 rds/min | 7 cs, ~857 rds/min | `MA_NR23_ROWAN=1` | Fork | 7 cs is the frame step nearest 850, not 850 itself. |
+| AI ammunition | One round per burst | Spend the virtual-gun count | `MA_AI_AMMO_ROWAN=1` | Fork | The first magazine attempt (one round per shell) was wrong and replaced. |
+| MiG virtual guns | Each stream counted as 4 | N-37 = 1, NR-23 = 2 | `MA_NO_GUNFIX=1` | Fork | Damage moved a long way in the census (0.61 vs 0.27). It corrects a double count. |
+| Quick-mission skill | One skill per flight | MiG flight-0..5; UN flight-3..+3 | `MA_SKILL_SPREAD=0` | Spread on | The UN table is chosen so the mean stays put. The sequence is fixed, not random. |
+| Padlock line of sight | Holds through terrain | Releases when blocked | `MA_NO_PADLOCK_LOS=1` | On | The first edit landed in a file that is not compiled. |
+| BDG padlock enemy | Rowan's padlock target | Prefer an enemy | `MA_NO_BDG_PCENEMY=1` | On | A BDG view rule. It changes what the player tracks, not the flight model. |
+| Group disengage | Order on the leader only | Every AI aircraft drops its target | `MA_NO_GROUP_DISENGAGE=1` | On | The 60 s hold that stops an immediate re-acquire is the author's addition. |
 
 ## 1. F-86E Mach band
 
@@ -63,7 +79,7 @@ Rendering, UI, input, and network switches are left out. There are several hundr
 
 **Switch.** `MA_F86E_ALLFLYING_MACH=1` selects 8 / 9. Unset is Rowan. (The fork's own switch was the inverse, `MA_F86E_ROWAN_MACH=1`.)
 
-**Our default.** Rowan, 0.85 / 0.97.
+**Preset.** Enhanced uses 8 / 9. Classic uses 0.85 / 0.97.
 
 **Why.** `278b6eb` (public `93dc772`), "MACH-1: the F-86E keeps full control at any speed (PO 11-07)", and the comment still in `Dt_f86e.cpp`. The author says Rowan's 0.85 / 0.97 is the F-86A "stick freeze": pitch control lost near Mach 0.86 because the shock sat on a conventional elevator hinge. The F-86E is the first production all-flying tail, hydraulic and irreversible, in Korea in 1951. The comment cites the phrase "The Tail That Won MiG Alley", the XP-86 going past Mach 1 "with quite satisfactory controllability", and PO 11-07. The 0.90 fade is called "a simulator's F-86F figure for wing heaviness — the weakest source, dropped." Because `MControlPower` scales every surface at once, the author treats Rowan's own 8 / 9 sentinel (the value Rowan used for types with no Mach loss) as the historical setting.
 
@@ -77,7 +93,7 @@ Rendering, UI, input, and network switches are left out. There are several hundr
 
 **Switch.** `MA_MIG15_PLACARD_MACH=1` selects 0.86 / 0.96. Unset is Rowan. (The fork's switch was `MA_MIG15_ROWAN_MACH=1`.)
 
-**Our default.** Rowan, 0.3 / 0.9.
+**Preset.** Enhanced uses 0.86 / 0.96. Classic uses 0.3 / 0.9.
 
 **Why.** `57666b9` (public `21fe4c1c`), "MACH-1: the MiG-15's Mach control band from the record (PO: \"use what is historically accurate\")", and the comment in `Dt_mig15.cpp`. The author cites: MiG-15bis placard Mach 0.92, with a warning light and later automatic airbrakes; wing drop around 0.85–0.93; 1953 US evaluation, heavy buffet above 0.92 and pitch-up near 0.95; Yeager reaching 0.94–0.98 only in a near-vertical dive, and then losing elevator and roll. The comment says the MiG had no all-flying tail. The F-86E was left alone in that same commit and changed the same day (section 1).
 
@@ -93,7 +109,7 @@ The commit message names the Chuck Yeager Foundation, a Kadena history page, and
 
 **Switch.** `MA_ACL_HERO=on` (also `builtin` or `1`). Unset, `off`, or `0` is Rowan.
 
-**Our default.** Rowan. The fork's default was the opposite: the built-in doctrine flew every fighter unless `MA_ACL_HERO=off`.
+**Preset.** Enhanced turns the doctrine on. Classic leaves it off.
 
 **Why.** `c46853a` (2026-11-03), "ACL hero: sabre_ma14 is the default for every UN AI fighter (PO 11-03)". The comment in `Acmman.cpp` records a later widening: "mode 4 = all: Shaw flies both sides (PO 11-04)". `MA_ACL_HERO.H` cites a Yalu rules-of-engagement limit, a Soviet Pyongyang–Wonsan limit, Shaw p.227, and the Soviet *gruppa prikrytiya*. Geography is taken from map UIDs. A crosser trait is stored per pilot. The commit says a quick-mission check (QM 4, skill 12, start 5) matched the old explicit opt-in: 2:0, same lost and shoot traces.
 
@@ -115,7 +131,7 @@ No issue or pull request records a review of this. The rationale is the PO quote
 
 **Switch.** `MA_SHAW=1`, and not `MA_NO_SHAW`. The fork's default was on unless `MA_NO_SHAW=1`.
 
-**Our default.** Off. With Shaw off, the BFM and Sabre-period defaults do not run.
+**Preset.** Enhanced turns Shaw on, so BFM and the Sabre period run unless their own opt-outs are set. Classic sets `MA_NO_SHAW_BFM` and `MA_NO_SABRE_PERIOD`.
 
 **Why.** The layer was built across many commits, not one. The choice itself is `3aa8c6a` (2026-10-21), "SHAW-BFM-1: Shaw, not Rowan, chooses hero pilots' manoeuvres (port of bob)", and `f92afc1`, "SHAW-BFM-1: hero Sabre v MiG-15 doctrine from MigAlley/DOC; the Sabre pilot never tires". Later census commits revise individual rules (for example `71fcbe7`, the hero MiG's offensive fallback becomes the tracking turn). `bd682ae` (2026-11-04) is "Shaw (ACL) flies to each pilot's skill; per-pilot QM skill; period constraints; fog of war".
 
@@ -129,7 +145,7 @@ No issue or pull request records a review of this. The rationale is the PO quote
 
 **Switch.** `MA_AI_HUNT=1`, and not `MA_NO_AI_HUNT`, and not `MA_NO_AI_ZEROINIT`. The fork's default was on, with `MA_NO_AI_HUNT=1` as the opt-out.
 
-**Our default.** Off. Zeros, which is what a Win32 Rowan process actually stored.
+**Preset.** Enhanced turns hunt on. Classic leaves it off. Hunt is ignored while `MA_NO_AI_ZEROINIT` is active.
 
 **Why.** `b6e64c6` (2026-10-31), "PO 10-31 historical AI defaults and skill mix: fighters start BANDITANYWHERE; UN AL_ATTACKANYTHING, MiG AL_SPLITFORCE (Ace/Hero AL_ATTACKANYTHING)". The comment says the PO asked "what is most historically accurate?" and then "yes, use that". It points at `bb82747` for the zero-init interaction. No manual is cited for these particular enum values.
 
@@ -143,7 +159,7 @@ No issue or pull request records a review of this. The rationale is the PO quote
 
 **Switch.** `MA_NO_AI_ZEROINIT=1` leaves the junk in place.
 
-**Our default.** Zeros. This was not reverted. It is what makes "Rowan's hunt defaults" mean zeros rather than heap noise. `MA_AI_HUNT` is ignored when this opt-out is set, because the hunt write and the zero write share the flag.
+**Preset.** Enhanced zeros the fields. Classic sets `MA_NO_AI_ZEROINIT`, which also blocks hunt.
 
 **Why.** `87e8203` (2026-10-31), "MA-QM-AL-UNINIT: zero the AI aggression/threat/first-tactic fields at aircraft creation". The comment is the rationale. No historical source. The same commit introduced `MA_MIG_SLASH` as opt-in; that slash attack stays off unless the variable is set.
 
@@ -157,7 +173,7 @@ No issue or pull request records a review of this. The rationale is the PO quote
 
 **Switch.** `MA_NO_FATIGUE=1` turns fatigue off, and theory of mind with it.
 
-**Our default.** On. This port did not revert it.
+**Preset.** Enhanced leaves fatigue on. Classic sets `MA_NO_FATIGUE`.
 
 **Why.** `4012347` added it opt-in (`MA_AI_FATIGUE=1`). `19998b3` (2026-10-17), "PILOT-MODEL-1 49c/49d: MA fatigue on by default (PO 10-17 opt-out), theory of mind ported from BoB", records the PO line "make the ma improvements (fatigue, theory of mind) opt-out". The comment quotes the PO: the MiG-15 is much more tiring than the F-86's hydraulic controls, and "in a mig15, you're always fighting the wicked handling, e.g. adverse yaw". It cites Shaw on boosted ailerons and Shaw p.377 (~5 G sustained, a G-suit adds ~1 G, USAF Sabre pilots wore them in Korea). The model is ported from the author's Battle of Britain code (`MOVEALL.CPP`).
 
@@ -173,7 +189,7 @@ Later census commits changed the model because the first version wrecked MiG kil
 
 **Switch.** `MA_NO_TOM=1`. It also stays off when fatigue is off, because `ma_tom_on()` requires `ma_fatigue_on()`.
 
-**Our default.** On.
+**Preset.** Enhanced leaves this on. Classic turns it off.
 
 **Why.** Same commit as fatigue, `19998b3`. The comment says it was ported from Battle of Britain `bdg_tom_*`, and cites Shaw p.180 for angular gains per turn. The PO line is the same opt-out sentence as section 7. No Korean after-action report is cited for "drop a defence that keeps failing."
 
@@ -257,7 +273,7 @@ These five switches are all on. Each removes a case where Rowan let an AI pilot 
 
 **Switch.** `MA_NO_HEADON_GUNS=1` in both `Acmai.cpp` and `Acmsimpl.cpp`.
 
-**Our default.** On.
+**Preset.** Enhanced leaves this on. Classic turns it off.
 
 **Why.** `fa639b9` added it opt-in. `4c9646e` (2026-11-01), "MA-AI-HEADON-1 s2: MiGs take the head-on cannon shot (default on)". The comment quotes PO 11-01: "why didn't the migs shoot in the initial head-on merge?" A trace of three fights found 527 MiG head-on frames, none inside 400 m, and zero shots. It cites Shaw ch.1: in a head-on guns pass "the best defense ... may be to fire first", and chicken "is probably not advisable if the opponent has a more lethal gun system." The comment's argument for the MiG taking the shot is the 37 mm plus two 23 mm against the Sabre's .50 calibre guns. An earlier aim pointed the flight path at the target and sat 6–7 degrees low; s2 aims the gun line.
 
@@ -273,7 +289,7 @@ These five switches are all on. Each removes a case where Rowan let an AI pilot 
 
 **Switch.** `MA_NO_ENGINE_SEIZE=1`.
 
-**Our default.** On.
+**Preset.** Enhanced leaves this on. Classic turns it off.
 
 **Why.** `5a67b4a` (2026-11-01), "MA-ENGINE-SEIZE-1: a heavily smoking engine seizes within ~2 min". The comment quotes PO 11-01: "if a mig is smoking heavily, its engine should lock up within minutes at the most. Right now smoking migs just fly and fly as if nothing were wrong." No maintenance manual is cited for 0.7 per second or for two minutes. "Within minutes" is the PO's bound; two minutes is the author's choice inside it.
 
@@ -313,7 +329,7 @@ These five switches are all on. Each removes a case where Rowan let an AI pilot 
 
 **Switch.** `MA_NO_BDG_BINGO=1`.
 
-**Our default.** On.
+**Preset.** Enhanced leaves this on. Classic turns it off.
 
 **Why.** `86f8b33` (2026-10-15), "BDG bingo RTB: an AI strike group whose fighters are all at bingo regroups and goes home". The comment calls it BDG 0.85F "Fighter-Bombers not returning to base" (`PATCH-PORT-1`). BDG is the community patch the player is expected to have installed over 1.23. The author treated that patch's behavior as the correction of Rowan's stub.
 
@@ -341,7 +357,7 @@ These five switches are all on. Each removes a case where Rowan let an AI pilot 
 
 **Switch.** `MA_NR23_ROWAN=1` restores 10 cs.
 
-**Our default.** 7 cs.
+**Preset.** Enhanced uses 7 cs. Classic sets `MA_NR23_ROWAN`.
 
 **Why.** `9c58bc9` and the comment at `Acmai.cpp`: "MA-GUNRATE-1 (PO 10-30: match history): the NR-23KM fired ~850 rds/min". No manual page is quoted in the comment. 7 cs is the integer delay that lands nearest 850.
 
@@ -355,7 +371,7 @@ These five switches are all on. Each removes a case where Rowan let an AI pilot 
 
 **Switch.** `MA_AI_AMMO_ROWAN=1` restores the single decrement.
 
-**Our default.** The virtual-gun spend.
+**Preset.** Enhanced spends the burst. Classic sets `MA_AI_AMMO_ROWAN`.
 
 **Why.** `8a86c13` (2026-10-30), "MA-GUNRATE-1: AI guns spend one round per gun each shell stands for (historical magazines)". The comment states the PO asked for historical magazines and gives the 15 s / 6–8 s comparison. Those durations are the author's arithmetic on the magazine sizes, not a quoted burst-limit from a gunnery manual.
 
@@ -369,7 +385,7 @@ These five switches are all on. Each removes a case where Rowan let an AI pilot 
 
 **Switch.** `MA_NO_GUNFIX=1` restores `noGuns` for both the hit test and the ammo split.
 
-**Our default.** 1 and 2.
+**Preset.** Enhanced uses 1 and 2. Classic sets `MA_NO_GUNFIX`.
 
 **Why.** The comment in `Transite.cpp` (`MA-KILLRATIO-1`, census kr2 on 10-28: 0.61 versus 0.27 strength). `d00a62c` is "MA-KILLRATIO-1: each MiG gun stream fans over the guns it stands for (N-37 1, NR-23 2), not noGuns=4 each". The trigger was the author's own cannon split (`MA-CANNON-1`) double-counting guns Rowan had stored as a single `noGuns`.
 
@@ -383,7 +399,7 @@ These five switches are all on. Each removes a case where Rowan let an AI pilot 
 
 **Switch.** `MA_SKILL_SPREAD=0` gives the whole flight one skill.
 
-**Our default.** Spread on.
+**Preset.** Enhanced spreads skill. Classic sets `MA_SKILL_SPREAD=0`.
 
 **Why.** The comment in `Persons3.cpp`: `SKILL-2 (PO 11-04 "I want variation in pilot ability on both sides, with sabre having higher average skill")`. `b6e64c6` is the commit that first put a skill mix in with the hunt defaults. `bd682ae` later tied Shaw to per-pilot skill. No historical source is cited for the UN ±3 window. The MiG 0..5 spread is explicitly Rowan's campaign draw, with the random call replaced by a table.
 
@@ -397,7 +413,7 @@ These five switches are all on. Each removes a case where Rowan let an AI pilot 
 
 **Switch.** `MA_NO_PADLOCK_LOS=1` restores Rowan's padlock.
 
-**Our default.** Line-of-sight release is on.
+**Preset.** Enhanced releases the padlock. Classic sets `MA_NO_PADLOCK_LOS`.
 
 **Why.** `9c58bc9` turned it on with the other PO 10-31 defaults, but that commit edited a `VIEWSEL.CPP` twin that is not compiled. `22874c0` (2026-10-31), "MA-PADLOCK-LOS-1: padlock line-of-sight release into the COMPILED Viewsel.cpp", is the commit that actually runs. `a472a9a` records the author noticing that about 50 files under `SRC/` are not compiled. No historical source. The rationale is that a padlock on a hidden target is the same class of bug as AI-VIS-1, on the player's view.
 
@@ -411,7 +427,7 @@ These five switches are all on. Each removes a case where Rowan let an AI pilot 
 
 **Switch.** `MA_NO_GROUP_DISENGAGE=1`.
 
-**Our default.** On.
+**Preset.** Enhanced leaves this on. Classic turns it off.
 
 **Why.** The comment quotes PO 11-01: Regroup / Disengage had "no effect". When the player leads, nothing reads the player's AI fields. A test (`MA_TEST_RCMD`, 10 s after Regroup) left aircraft 4097 and 4098 on their targets; only one of three AI aircraft left the fight.
 
@@ -419,7 +435,7 @@ These five switches are all on. Each removes a case where Rowan let an AI pilot 
 
 ## Switches the author left off
 
-These differ from Rowan only when set. They are documented so a later pass can try the author's experiments without hunting the comments. Defaults stay off.
+These differ from Rowan only when set. Both presets leave them unset. Panic is `MA_ACL_PANIC`.
 
 | Switch | What it does | Why it exists | Where |
 | --- | --- | --- | --- |
@@ -431,14 +447,8 @@ These differ from Rowan only when set. They are documented so a later pass can t
 
 `MA_AI_ENERGY`, element tactics (`MA_SABRE_ELEMENT`, `MA_ELEMENT`, `MA_PAIRS`), `MA_MIG_PERIOD`, `MA_JET_PROP`, and `MA_SABRE_BLINK` are further opt-in doctrine experiments in the same files. Their commit subjects describe census kill-ratio trials. They are off, and this note does not restate each weight. Read the comment above the `getenv` before enabling one: several were left off because the author's own census got worse.
 
-## What this port changed, and what it did not
+## What the presets do
 
-Commit `988f0a0` on this branch put four families back to Rowan and inverted their switches, so the fork's behavior is opt-in:
+`enhanced` is the startup default. It turns on the Mach bands, the ACL doctrine, Shaw, and AI hunt, and it leaves the rest of the summary table the way the fork shipped them.
 
-- F-86E Mach, section 1
-- MiG-15 Mach, section 2
-- ACL hero doctrine, section 3
-- Shaw / BFM / Sabre period, section 4
-- AI hunt, section 5
-
-Everything else in the summary table still runs. That includes fatigue, theory of mind, the visibility suite, head-on guns, engine seize, both bingo paths, the gun and ammunition corrections, the skill spread, padlock line of sight, and group disengage. They were left on because they are either bug fixes of stubs and uninitialised state, or PO-requested models this port has not yet decided to gate. Gating them would be a behavior change, and this run does not make one.
+`classic` writes the opt-out for every row, including the bug fixes. Use it for the comparison in `docs/PARITY.md`. An `MA_*` value you set yourself is left alone, so one switch can be put back without leaving the preset.

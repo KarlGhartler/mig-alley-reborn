@@ -70,6 +70,7 @@ questions about this file may be asked at http://www.simhq.com/
 	#include	"dosdefs.h"
 #define	F_BATTLE
 #include "files.g"
+#include "ma_preset.h"
 #if defined(MA_LINUX)
 #include <execinfo.h>   /* PO-78: backtrace() at the VM_OutRevPadlock reset site */
 #endif
@@ -108,7 +109,7 @@ int ma_ai_los(AirStrucPtr eye, AirStrucPtr trg, float* azo, float* elo);	/* AI-V
 static bool ma_padlock_lost(itemptr eye, itemptr trg, int now)
 {
 	static int s_on = -1, s_tr = 0, s_hid = -1; static itemptr s_trg = NULL;
-	if (s_on < 0) { s_on = getenv("MA_NO_PADLOCK_LOS") ? 0 : 1; s_tr = getenv("MA_TRACE_PADLOCK") ? 1 : 0; }
+	if (s_on < 0) { s_on = ma_switch_off_flag("MA_NO_PADLOCK_LOS") ? 0 : 1; s_tr = getenv("MA_TRACE_PADLOCK") ? 1 : 0; }
 	if (s_trg != trg) { s_trg = trg; s_hid = -1; }
 	if (!s_on || !eye || !trg || eye->Status.size != AIRSTRUCSIZE || trg->Status.size != AIRSTRUCSIZE) return false;
 	float az, el; const int why = ma_ai_los(AirStrucPtr(eye), AirStrucPtr(trg), &az, &el);
@@ -1881,7 +1882,7 @@ void ViewPoint::ControlViewSelect()
 			pcRelease = s_pcHeld && !held;
 			s_pcHeld = held;
 		}
-		if (!bPadlockNotPossible && !getenv("MA_NO_BDG_PCENEMY") && pcRelease)
+		if (!bPadlockNotPossible && !ma_switch_off_flag("MA_NO_BDG_PCENEMY") && pcRelease)
 		{
 			extern double rowan_bdg_float(const char*, double);
 			static const double pcHdg = rowan_bdg_float("PC_HDG", 10.0), pcPitch = rowan_bdg_float("PC_PITCH", 10.0);

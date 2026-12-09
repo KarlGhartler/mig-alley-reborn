@@ -96,6 +96,7 @@ questions about this file may be asked at http://www.simhq.com/
 #include "3dcom.h"											//RJS 22Aug96
 #include "speed.h"											//RDH 01Oct96
 #include "persons2.h"
+#include "ma_preset.h"
 
 #include "model.h"
 
@@ -129,7 +130,7 @@ static MaPilot* ma_pil(AirStrucPtr a, bool create)
 	}
 	return &p;
 }
-bool ma_fatigue_on() { static int on = -1; if (on < 0) on = getenv("MA_NO_FATIGUE") ? 0 : 1; return on != 0; }
+bool ma_fatigue_on() { static int on = -1; if (on < 0) on = ma_switch_off_flag("MA_NO_FATIGUE") ? 0 : 1; return on != 0; }
 static int ma_type(AirStrucPtr a) { return a->fly.pModel ? int(a->fly.pModel->Type) : -1; }
 static bool ma_is_sabre(AirStrucPtr a) { const int t = ma_type(a); return t == AT_F86A || t == AT_F86E || t == AT_F86F; }
 static bool ma_is_mig(AirStrucPtr a) { const int t = ma_type(a); return t == AT_MIG15 || t == AT_MIG15BIS; }
@@ -187,7 +188,7 @@ void ma_fatigue_roll(AirStrucPtr a, float rollfrac) { if (ma_fatigue_on()) { MaP
    tiring one, and drops a defence that keeps failing against him. MA_NO_TOM=1 turns it off; MA_TRACE_TOM=1 traces. */
 struct MaTom { unsigned bandit; float acq, turn, crisp, best, peak, win, tr; SWord broll, bhdg; float bvx, bvy, bvz, bg, pt; int nref, pman; unsigned char fail[128], ok[128]; float w3[3], rrs; bool seen; };
 static MaTom s_ma_tom[2048];
-static bool ma_tom_on() { static int on = -1; if (on < 0) on = getenv("MA_NO_TOM") ? 0 : 1; return on && ma_fatigue_on(); }
+static bool ma_tom_on() { static int on = -1; if (on < 0) on = ma_switch_off_flag("MA_NO_TOM") ? 0 : 1; return on && ma_fatigue_on(); }
 static AirStrucPtr ma_bandit(AirStrucPtr me) { return (me->ai.unfriendly && me->ai.unfriendly->Status.size == AIRSTRUCSIZE) ? AirStrucPtr(*me->ai.unfriendly) : AirStrucPtr(0); }
 static MaTom* ma_tom(AirStrucPtr me) { MaPilot* p = ma_pil(me, false); return p ? &s_ma_tom[p - s_ma_pil] : 0; }
 static float ma_tom_skill(AirStrucPtr me)	// how fast and how well he reads a bandit: novice 0.4 .. ace 1.0
@@ -327,7 +328,7 @@ static MaShaw s_ma_shaw[1024];
 static float s_shaw_t;				// sim seconds, advanced by one owning aircraft (re-elected when it stops ticking)
 static unsigned s_shaw_owner, s_shaw_orphan;
 /* Rowan decides manoeuvres unless MA_SHAW=1. MA_NO_SHAW=1 forces Rowan even then. */
-static bool ma_shaw_on() { static int on = -1; if (on < 0) { const char* s = getenv("MA_SHAW"); on = (s && s[0] && s[0] != '0' && !getenv("MA_NO_SHAW")) ? 1 : 0; } return on != 0; }
+static bool ma_shaw_on() { static int on = -1; if (on < 0) { const char* s = getenv("MA_SHAW"); on = (s && s[0] && s[0] != '0' && !ma_switch_off_flag("MA_NO_SHAW")) ? 1 : 0; } return on != 0; }
 static bool ma_shaw_live(AirStrucPtr a)
 {
 	return a && a->Status.size == AIRSTRUCSIZE && !a->Status.deaded && a->movecode != AUTO_SPIRAL2GROUND
@@ -496,7 +497,7 @@ static void ma_shaw_steer(AirStrucPtr L, AirStrucPtr W, const MaShawRec& r, floa
    Rowan's high yo-yo (BoB dead-coded it), so the overshoot answer is the yo-yo itself, and it has no slashing attack:
    the outnumbered pilot's pass is a dive and zoom. MA_NO_SHAW_BFM=1 hands the choice back to Rowan;
    MA_TRACE_SHAW=1 logs each choice ([shawm]). Returns -1 for "Rowan decides". */
-static bool ma_shaw_bfm_on() { static int on = -1; if (on < 0) on = getenv("MA_NO_SHAW_BFM") ? 0 : 1; return on != 0; }
+static bool ma_shaw_bfm_on() { static int on = -1; if (on < 0) on = ma_switch_off_flag("MA_NO_SHAW_BFM") ? 0 : 1; return on != 0; }
 static bool ma_shaw_side(AirStrucPtr a)	// test hook MA_SHAW_NAT=<nationality>: only that side flies Shaw, the other Rowan
 {
 	static int nat = -2; if (nat == -2) nat = getenv("MA_SHAW_NAT") ? atoi(getenv("MA_SHAW_NAT")) : -1;
@@ -564,7 +565,7 @@ static bool ma_sabre_blink(void)
 }
 static bool ma_sabre_period(AirStrucPtr m, AirStrucPtr b)
 {
-	static int on = -1; if (on < 0) on = getenv("MA_NO_SABRE_PERIOD") ? 0 : 1;
+	static int on = -1; if (on < 0) on = ma_switch_off_flag("MA_NO_SABRE_PERIOD") ? 0 : 1;
 	if (!(on && m && b && m->fly.pModel && b->fly.pModel && m->ai.combatskill >= SKILL_REGULAR && ma_shaw_korea(m, b) > 0)) return false;
 	if (m->ai.combatskill >= SKILL_ACE) return true;
 	/* MA-KILLRATIO-1 (PO 10-27: "don't make every pilot the same - some might be more shaw-inspired, some might keep the old
@@ -773,7 +774,7 @@ static void ma_shaw_tick(AirStrucPtr a, float dt)
    he finds himself slow (< 150 m/s) in the climb with a MiG in sight. MiGs unchanged. MA_NO_SABRE_LOOKOUT=1 off;
    MA_TRACE_LOOKOUT=1 traces each re-decision ([lookout]). */
 bool ma_ai_sees(AirStrucPtr eye, AirStrucPtr trg);	/* AI-VIS-1, AI/MSGAI.CPP */
-static bool ma_lookout_on() { static int on = -1; if (on < 0) on = getenv("MA_NO_SABRE_LOOKOUT") ? 0 : 1; return on != 0; }
+static bool ma_lookout_on() { static int on = -1; if (on < 0) on = ma_switch_off_flag("MA_NO_SABRE_LOOKOUT") ? 0 : 1; return on != 0; }
 bool ma_lookout_sabre(AirStrucPtr a)
 {
 	if (!ma_lookout_on() || !a || !a->fly.pModel) return false;
@@ -3139,7 +3140,7 @@ void AirStruc::SimpleHeadOnOffset ( )
 			/* MA-AI-HEADON-1 s2: the census MiGs fly this simple-ACM head-on offset, not ACMAI's HeadOnOffset (s1 hooked
 			   that one and nothing changed). Same window: a cannon MiG meeting its target head-on 1100-500 m out aims the
 			   gun line at the lead point; ACMMAN calls AutoShoot(TRUE) right after this, with the head-on gate. */
-			{	static int s_on = -1; if (s_on < 0) s_on = getenv("MA_NO_HEADON_GUNS") ? 0 : 1;
+			{	static int s_on = -1; if (s_on < 0) s_on = ma_switch_off_flag("MA_NO_HEADON_GUNS") ? 0 : 1;
 				extern bool ma_headon_geom(AirStrucPtr, AirStrucPtr, float*); extern bool ma_headon_window(AirStrucPtr, AirStrucPtr, float*); extern AirStrucPtr ma_headon_shooter;
 				float rng = 0.f;
 				if (s_on && unfriendly && (classtype->visible == MIG15 || classtype->visible == CMIG15)

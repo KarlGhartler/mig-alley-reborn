@@ -69,6 +69,7 @@ questions about this file may be asked at http://www.simhq.com/
 	//DON'T WRITE INCLUDE FILES HERE, PUT THEM IN BFCOMMON
 	#include "MA_RED.H"	//EPIC-MA-RED R6
 #include	"dosdefs.h"
+#include	"ma_preset.h"
 	#include	"myerror.h"						   
 	#include	"worldinc.h"
 	#include	"bfnumber.h"
@@ -1338,7 +1339,7 @@ void	Persons3::make_airgrp(info_airgrp& I)
 			{	/* MA-QM-AL-UNINIT: new AirStruc leaves these unset (no ctor, no zeroing heap), and nothing in the port writes
 				   them before SPOTTED/ACMMAN read them: Blue held junk levels (45..255) and junk first tactics. Win32 handed out
 				   fresh zeroed pages; zero them here. MA_NO_AI_ZEROINIT=1 keeps the junk (A/B). */
-				static int s_z = -1; if (s_z < 0) s_z = getenv("MA_NO_AI_ZEROINIT") ? 0 : 1;
+				static int s_z = -1; if (s_z < 0) s_z = ma_switch_off_flag("MA_NO_AI_ZEROINIT") ? 0 : 1;
 				if (s_z) { currac->ai.aggressionlevel = tAggressionLevel(0); currac->ai.threatlevel = tThreatLevel(0); currac->ai.firsttactic = TACTIC_NULL; } }
 #endif
 //temp for flight model tuning, rdh
@@ -1421,7 +1422,7 @@ void	Persons3::make_airgrp(info_airgrp& I)
 				   Bombers and fighter-bombers keep 0. MA_NO_AI_HUNT=1 leaves the zeros (bb82747); MA_NO_AI_ZEROINIT=1 the junk. */
 				/* Rowan leaves threat and aggression at 0. MA_AI_HUNT=1 opts into the
 				   linux-port UN-hunt / MiG-split initialisation. */
-				static int s_h = -1; if (s_h < 0) { const char* h = getenv("MA_AI_HUNT"); s_h = (h && h[0] && h[0] != '0' && !getenv("MA_NO_AI_HUNT") && !getenv("MA_NO_AI_ZEROINIT")) ? 1 : 0; }
+				static int s_h = -1; if (s_h < 0) { const char* h = getenv("MA_AI_HUNT"); s_h = (h && h[0] && h[0] != '0' && !ma_switch_off_flag("MA_NO_AI_HUNT") && !ma_switch_off_flag("MA_NO_AI_ZEROINIT")) ? 1 : 0; }
 				if (s_h && currac->classtype && currac->classtype->aerobaticfactor >= AEROBATIC_FIGHTER) {
 					currac->ai.threatlevel = BANDITANYWHERE;
 					currac->ai.aggressionlevel = (currac->nationality == NAT_RED && int(currac->ai.combatskill) < int(SKILL_ACE))
