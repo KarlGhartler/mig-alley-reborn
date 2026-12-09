@@ -1,105 +1,162 @@
-# Mig Alley — Windows build of the community engine
+# MiG Alley Reborn
 
-This derivative builds Rowan's *Mig Alley* (1999) as a **32-bit Windows executable**
-(`wmig.exe`) from the community SDL2 port. The sim tick stays 20 ms. Rowan Mach
-bands and the original fighter AI are the defaults. Retail game data is not in
-this repository.
+A native 32-bit Windows build of Rowan's *MiG Alley* (1999), made from the
+Empire source release and the community Linux port. The program is
+`wmig.exe`. It reads a MiG Alley install you already own. This repository
+does not contain the game.
 
-- How to run it against your install: [docs/RUNNING.md](docs/RUNNING.md)
-- What the code is and what comes next (21:9, refresh-rate presentation, DualSense, TrackIR): [docs/ROADMAP.md](docs/ROADMAP.md)
-- Licence: [docs/LICENCE.md](docs/LICENCE.md) and [NOTICE.md](NOTICE.md)
+The sim still steps every 20 ms (50 Hz), which is Rowan's timer. The
+flight-model numbers Rowan shipped are the defaults. Later changes from
+the Linux port are opt-in, or they are listed as still on in
+[docs/BEHAVIOR_CHANGES.md](docs/BEHAVIOR_CHANGES.md).
 
-The sections below are the upstream linux-port README, kept for the people
-still building the i386 ELF.
+## What you need
 
-# Mig Alley — native Linux (SDL2) port
+Your own *MiG Alley* install. The recommended set is the retail game,
+official patch 1.23, then the community BDG 0.85F patch. The folder that
+contains `Mig.exe`, `bfields`, and `landscap` is the one the engine reads.
+`wmig.exe` opens `Mig.exe` for dialogs and bitmaps. It does not replace
+`Mig.exe`, and it does not write into that folder except for the saves
+and preferences the original game already writes.
 
-A native **32-bit i386 ELF** port of Rowan's *Mig Alley* (1999, the OpenWatcom / Win32 /
-DirectX / MFC engine) to Linux + SDL2 / OpenGL / OpenAL — **no Wine, no DirectX**. Branch:
-`linux-port`. Sister project: the same-engine [Battle of Britain port](../bob).
-
-## Status
-
-The game **boots to the native title screen, navigates the full single-player front-end,
-flies a software-rasterized 3D mission, and returns to the menu in one process** — with
-OpenAL sound effects, XMIDI music (FluidSynth), keyboard + joystick + in-flight mouse, a
-navigable campaign map, and click-driven save/load. See **[STATUS.md](STATUS.md)** for the
-live subsystem matrix and **[scrum.md](scrum.md)** / `port/scrum/` for the sprint history.
-
-Out of scope (this release train): DirectPlay multiplayer, Smacker intro video, the mission editor.
+No landscape, video, sound bank, or retail executable is in this
+repository, in the current tree or in any earlier commit.
 
 ## Run
 
-The build is 32-bit i386. You need the **32-bit** runtime libraries:
+Keep `wmig.exe` and its DLLs together, outside the game folder:
+`SDL2.dll`, `OpenAL32.dll`, and, when the link is not static,
+`libgcc_s_dw2-1.dll`, `libstdc++-6.dll`, and `libwinpthread-1.dll`.
 
-```
-# Debian/Ubuntu (multiarch)
-sudo dpkg --add-architecture i386 && sudo apt update
-sudo apt install libsdl2-2.0-0:i386 libgl1:i386 libopenal1:i386 libfluidsynth3:i386 libstdc++6:i386
-```
-
-Then, from the game's install directory (the `mig` folder under a Wine-style `drive_c`):
-
-```
-cd <drive_c>/rowan/mig
-./wmig
+```bat
+cd /d "E:\GAMES\90s flight sims\Mig Alley\mig"
+"C:\path\to\wmig.exe"
 ```
 
-That's it — **no environment variables**. `wmig` derives the data path from the cwd's
-`/drive_c` ancestor and auto-runs (S30). Overrides:
+Or leave the current directory alone and set the install explicitly:
 
-| Variable | Effect |
-|---|---|
-| `BOB_DRIVE_C=<dir>` | point at a `drive_c` elsewhere (skips cwd derivation) |
-| `BOB_GAME_DIR=<dir>` | use this exact install dir |
-| `BOB_NO_RUN=1` | link-only run (no game), the safe default for a non-install dir |
-| `MA_DISABLE_3D=1` | 2D-only (front-end debugging) |
-| `MA_NO_AUDIO=1` | silence the audio backend |
+```bat
+set BOB_GAME_DIR=E:\GAMES\90s flight sims\Mig Alley\mig
+"C:\path\to\wmig.exe"
+```
 
-Game data is not included — supply your own *Mig Alley* installation.
+Details, including a build from source, are in [docs/RUNNING.md](docs/RUNNING.md).
+
+A binary is also attached to each successful GitHub Actions run as the
+artifact `wmig-win32` (the exe and the DLLs above). This repository does
+not publish a GitHub Release.
+
+## Rowan defaults
+
+Unset, the engine uses Rowan's Mach bands and Rowan's fighter decisions.
+Set a variable only when you want the Linux port's alternative.
+
+| Variable | Default (Rowan) | Opt-in |
+|---|---|---|
+| `MA_F86E_ALLFLYING_MACH=1` | F-86E fade 0.85 / 0.97 | No Mach fade (8 / 9) |
+| `MA_MIG15_PLACARD_MACH=1` | MiG-15 fade 0.3 / 0.9 | Placard fade 0.86 / 0.96 |
+| `MA_ACL_HERO=on` | Rowan's ACM | Compiled-in doctrine for every fighter |
+| `MA_SHAW=1` | Rowan chooses the manoeuvre | Shaw / period layer |
+| `MA_AI_HUNT=1` | Threat and aggression start at 0 | Fighters start hunting |
+
+Leave `MA_SIM_TICK_MS` unset. That variable changes the 20 ms step, and
+the flight model was tuned for that step.
+
+Some other Linux-port changes are still on: pilot fatigue, visibility
+and terrain line of sight, the MiG gun correction, engine seize, bingo
+fuel, and others. Each one has a switch, a Rowan value, a port value,
+and the reason the author changed it, in
+[docs/BEHAVIOR_CHANGES.md](docs/BEHAVIOR_CHANGES.md). Comparing a flight
+with BDG's `Mig.exe` is described in [docs/PARITY.md](docs/PARITY.md).
+`MA_FLIGHTLOG=1` writes one CSV row per tick and does nothing when unset.
 
 ## Build
 
-Two equivalent builders — both produce the same 270-TU, zero-undefined-symbol binary:
+The supported compiler is MinGW-w64, i686, POSIX threads, with CMake,
+Ninja, and NASM. Visual Studio is not the toolchain: two routines are
+32-bit NASM that take arguments in registers, and the engine is packed
+the way MSVC `/Zp1` packed it. An x64 compile would change structure
+sizes. Why that blocks a 64-bit exe, and what a later port would have to
+replace, is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
-```
-cmake -S . -B build -G Ninja && ninja -C build   # incremental  -> build/wmig
-bash port/rebuild.sh                             # from scratch -> /tmp/wmig
-```
+On Linux, the same compilers cross-build the Windows exe. GitHub Actions
+does that on every push and pull request (`.github/workflows/windows.yml`).
 
-**CMake + Ninja** (`CMakeLists.txt`) is the day-to-day builder: it tracks header
-dependencies, so editing one `.cpp` recompiles one TU (~1 s) and editing
-`SRC/compat/ddraw_legacy.h` recompiles exactly the 6 TUs that include it (~5 s) instead
-of all 270 (~84 s). `ninja -C build install-wmig` copies the result to `/tmp/wmig`, where
-the `port/*.sh` harnesses look for it. ASan variant:
-`cmake -S . -B build-asan -G Ninja -DMA_ASAN=ON && ninja -C build-asan`.
-
-**`port/rebuild.sh`** remains the canonical from-scratch builder and the fallback if the
-CMake build ever misbehaves; it is unchanged and always safe. Its flag set is the
-specification the CMake build reproduces (five object groups with different
-include/prelude flags, six OCX build modes, `port/lists/*` build sets, two nasm modules).
-
-Link line (also in `port/rebuild.sh`):
-
-```
-g++ -m32 -no-pie port/build/{obj,obj2,objmfc,objmfc2,objole}/*.o \
-  -Wl,--allow-multiple-definition -lSDL2 -lGL -lopenal -lfluidsynth -lpthread -lm -o wmig
+```bash
+cmake -S . -B build -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-i686.cmake \
+  -DMA_SDL2_ROOT="$PWD/SDL2-2.32.8/i686-w64-mingw32" \
+  -DMA_OPENAL_ROOT="$PWD/openal-i686"
+ninja -C build
 ```
 
-A 32-bit GCC toolchain (`gcc-multilib`/`g++-multilib`), `nasm`, and the 32-bit `-dev` packages
-of the libraries above are required to build. `ASAN=1 bash port/rebuild.sh` produces the
-AddressSanitizer diagnostic build (`/tmp/wmig-asan`); see `port/asan.sh`.
+SDL 2.32.8 and OpenAL Soft 1.24.3, both built for `i686-w64-mingw32`,
+are the versions that workflow uses. A native Linux `wmig` is
+`cmake -S . -B build -G Ninja && ninja -C build`, or `bash port/rebuild.sh`.
+The Linux link includes FluidSynth and the Smacker decoder. The Windows
+link does not: music is silent and intro videos are skipped.
 
-## Install / package
+## Current status
 
-`packaging/install.sh --data <drive_c>` installs the engine, a `migalley` launcher and a
-`.desktop` entry against your own data install; `packaging/build-appdir.sh` assembles a
-relocatable AppDir with the 32-bit multimedia stack bundled. See
-[`packaging/README.md`](packaging/README.md) — including the i386 multiarch caveat.
+What works in this tree, as built:
 
-## Layout
+- A PE32 `wmig.exe` from the community SDL2 / OpenGL / OpenAL stand-in,
+  pointed at a real install.
+- Single-player front end, software-rasterized 3D, keyboard and
+  joystick, OpenAL sound effects.
+- Rowan's 20 ms sim step.
+- Window sizes up to 1920x1080. Borderless and 21:9 are not in yet.
+- Head tracking from opentrack on UDP port 4242. TrackIR via
+  `NPClient.dll` is planned, not wired.
+- A per-tick flight log (`MA_FLIGHTLOG`) for comparing sorties.
 
-- `SRC/` — the game engine + MFC UI (unedited Rowan source; ports live behind `MA_LINUX`/`BOB_LINUX`).
-- `SRC/compat/` — the Win32 / DirectX / MFC → SDL2 shim (95+ files).
-- `port/` — build/probe tooling, the rebuild script, and the scrum boards.
-- `CLAUDE.md` — the deep porting log; `port/BOB_PORT_LESSONS.md` — shared cross-port field notes.
+Known limits:
+
+- 32-bit only.
+- The picture is paced with the 50 Hz sim. A 144 Hz display still
+  presents about 50 frames per second. Decoupling the two is future work
+  ([docs/ROADMAP.md](docs/ROADMAP.md)).
+- Windows music is silent. Smacker intros are skipped.
+- DirectPlay multiplayer is not a target of this Windows build.
+- Several Linux-port behaviour changes are still on. They are named in
+  [docs/BEHAVIOR_CHANGES.md](docs/BEHAVIOR_CHANGES.md). A logged
+  comparison against BDG 0.85F has a procedure and has not been run on
+  a player's machine yet ([docs/PARITY.md](docs/PARITY.md)).
+- The source kit's own helper programs are in the tree (`MEDITOR.EXE`,
+  `TEXTBIN.EXE`, and the other small tools under `SRC/`). They are the
+  editors and compilers from the Empire source release. They are not
+  the game, and they are not required to build `wmig.exe`.
+
+## Credits
+
+- **Rowan Software** wrote *MiG Alley* and this engine.
+- **Empire Interactive (Europe) Ltd** published the game and released
+  the source under the agreement in `MAlicense.txt`.
+- **gondur** published the source mirror at
+  [gondur/mig_src](https://github.com/gondur/mig_src).
+- **sim-museum** (git committer name `curator`) wrote the
+  [linux-port](https://github.com/sim-museum/mig_src) branch this tree
+  continues: SDL2, OpenGL, OpenAL, and the behaviour experiments
+  documented in `docs/BEHAVIOR_CHANGES.md`. Many of those commits name
+  Claude as co-author.
+- Neighbouring forks that are not merged here: rerunner (`MigAlleySrc`,
+  `migalley`), xor2003 (`rowenge`), juanfgs (`migalley`).
+
+This Windows build is a derivative of that Linux port. What changed,
+and when, is `NOTICE.md` (9 December 2026).
+
+## Licence
+
+The Empire source agreement is `MAlicense.txt`. That copy names MiG Alley.
+Read it before you redistribute anything from this repository.
+
+In short, the agreement lets you run, study, modify, and share the
+source and the executables built from it. A distribution has to include
+the agreement. You may not charge for the source, the executable, or a
+derivative. Empire's copyright and trademark notices stay. A derivative
+has to say that it was changed. `LICENSE.md` is the same clickwrap with
+the title written as Battle of Britain; it arrived with the community
+port and is kept. `LICENCE.DOC` is the original word-processor file.
+[docs/LICENCE.md](docs/LICENCE.md) is a short pointer at those files.
+
+The retail game is not covered by that grant. Bring your own install.
