@@ -365,8 +365,13 @@ struct _SEQUENCE;
 
 #if defined(__GNUC__)
 // Linux/GCC port: use the real libc FILE (wrap include against -fpack-struct=1).
+// `#define _ [0]` above is Rowan's zero-length array trick. Current MinGW
+// stdio headers token-paste on `_` (`##` with vsscanf and the rest), which
+// is not a valid paste of `]`. Hide the macro for this include only.
 #pragma pack(push,8)
+#undef _
 #include <cstdio>
+#define _ [0]
 #pragma pack(pop)
 #elif defined(__MSVC__)
 struct	_iobuf;
