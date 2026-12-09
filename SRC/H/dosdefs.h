@@ -220,7 +220,9 @@ typedef unsigned long long  __uint64;
 #endif
 
 #define	NULL	0
-#define	_	[0]
+/* Rowan's `#define _ [0]` (a zero-length array suffix) is spelled out at
+   each use. A macro named `_` expands inside current MinGW headers wherever
+   they paste __USER_LABEL_PREFIX__, and the Windows build stops. */
 
 #define ZEROLOCK 0,0
 #define LOWLOCK	1,3
@@ -365,13 +367,8 @@ struct _SEQUENCE;
 
 #if defined(__GNUC__)
 // Linux/GCC port: use the real libc FILE (wrap include against -fpack-struct=1).
-// `#define _ [0]` above is Rowan's zero-length array trick. Current MinGW
-// stdio headers token-paste on `_` (`##` with vsscanf and the rest), which
-// is not a valid paste of `]`. Hide the macro for this include only.
 #pragma pack(push,8)
-#undef _
 #include <cstdio>
-#define _ [0]
 #pragma pack(pop)
 #elif defined(__MSVC__)
 struct	_iobuf;

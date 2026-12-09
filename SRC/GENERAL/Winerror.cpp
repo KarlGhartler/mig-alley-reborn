@@ -213,9 +213,9 @@ Error::~Error()
 Error& Error::ExitMode()	
 {
 	Master_3d.Stop();
-	return this _;
+	return this[0];
 }
-Error& Error::Say(char *, ...)	{return this _;}
+Error& Error::Say(char *, ...)	{return this[0];}
 
 Error& Error::SayAndQuit(const char *fmt, ...)
 {

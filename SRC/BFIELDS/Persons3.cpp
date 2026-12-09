@@ -2161,9 +2161,9 @@ FormationItemPtr
 				}
 
 			if ((v1=I.type.Evaluate(estformpos))==ENABLE_COMPLEX_VAL)
-				currtruck->classtype=Plane_Type_Translate[PT_ATruck]_;
+				currtruck->classtype=Plane_Type_Translate[PT_ATruck][0];
 			else
-				currtruck->classtype=Plane_Type_Translate[Squad2Type(v1)]_;
+				currtruck->classtype=Plane_Type_Translate[Squad2Type(v1)][0];
 
 			if ((v1=I.shape.Evaluate(estformpos))==ENABLE_COMPLEX_VAL)
 				currtruck->shape=currtruck->classtype->visible;

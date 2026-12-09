@@ -1250,10 +1250,10 @@ fileblocklink	**search=&direntries[reqdir].freedfiles;
 fileblocklink	*s2;
 	while (*search)
 	{
-		if (search _->filenum==filenum)
-			if (search _->fileoffset==offset)
+		if (search[0]->filenum==filenum)
+			if (search[0]->fileoffset==offset)
 				return(TRUE);
-		search=&search _->dir.next;
+		search=&search[0]->dir.next;
 	}
 	return	FALSE;
 }
@@ -1277,10 +1277,10 @@ fileblocklink	**search=&FILEMAN.direntries[reqdir].freedfiles;
 fileblocklink	*s2;
 	while (*search)
 	{
-		if (search _->filenum==filenum)
-			if (search _->fileoffset==fileoffset)
+		if (search[0]->filenum==filenum)
+			if (search[0]->fileoffset==fileoffset)
 			{	//as good as found a match if not asked for all.
-				ASSERT(	(fileoffset==0 || search _->datasize==size)
+				ASSERT(	(fileoffset==0 || search[0]->datasize==size)
 						&&"Indexed part of file with different size!");
 				link=s2=*search;
 				//remove from free list, 
@@ -1298,9 +1298,9 @@ fileblocklink	*s2;
 			}
 			else
 			{
-				filehandle=search _->filehandle;
+				filehandle=search[0]->filehandle;
 			}
-		search=&search _->dir.next;
+		search=&search[0]->dir.next;
 	}
 	s2=FILEMAN.direntries[reqdir].openfiles;
 	while (s2)
@@ -1350,15 +1350,15 @@ Bool	fileblocklink::breaklink()
 			//insert in freed lists:
 			//First, the directory list:
 			fileblocklink	**search=&FILEMAN.direntries[dirnum(filenum)].freedfiles;
-			while (*search && search _->filenum<=filenum)
-				search=& search _->dir.next;
+			while (*search && search[0]->filenum<=filenum)
+				search=& search[0]->dir.next;
 			dir.insert(this,*search);
 
 			//Next, the full list
 			fileblocklink **tmp = &FILEMAN.allfreedfiles;
 			search = & FILEMAN.allfreedfiles;
-			while (*search && search _->datasize<=datasize+500)
-				search=& search _->heap.next;
+			while (*search && search[0]->datasize<=datasize+500)
+				search=& search[0]->heap.next;
 			heap.insert(this,*search);
 			return(TRUE);
 		}
