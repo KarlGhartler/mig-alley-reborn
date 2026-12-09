@@ -307,6 +307,7 @@ static void ma_map_apply_zoom(CMIGView* v, float newzoom, int cx, int cy) {
    a no-op so that hop is dead. CloseWindow (STUB3D, MA_LINUX) instead calls ma_capture_flight_close
    to stash the id; the main idle loop drains it here, on the MAIN thread, so the view/inst
    teardown (which joins the draw thread in ~View3d) is race-free. Mirrors BoB's recipe. */
+extern "C" void ma_set_in3d(int on);
 static volatile int g_maFlightCloseId = -1;   /* pending WM_COMMAND id, -1 = none */
 void ma_capture_flight_close(int id)
 {
@@ -1749,7 +1750,19 @@ int CMIGApp::Run()
 			// owns the screen: it renders to the DirectDraw back surface and presents via
 			// Blt->ma_ddraw_present every frame. The 2D front-end render+present below must
 			// stand down, or it overwrites the (slower) 3D frames with the menu canvas.
-			bool ma_in3d = (Rtestsh1::THISTHIS && Rtestsh1::tmpinst != NULL);
+			/* Quick Mission does set Rtestsh1::tmpinst (StartFlying -> Launch3d).
+			   Inst3d::InThe3D() is the flag the draw thread actually raises, so
+			   either one means the menu must stop presenting. */
+			bool ma_in3d = Inst3d::InThe3D() || (Rtestsh1::THISTHIS && Rtestsh1::tmpinst != NULL);
+			{
+				static int was = 0;
+				if (ma_in3d != (was != 0) && getenv("MA_TRACE_3D"))
+					fprintf(stderr, "[3d] present gate %s tmpinst=%p InThe3D=%d\n",
+					        ma_in3d ? "flight" : "menu",
+					        (void*)Rtestsh1::tmpinst, (int)Inst3d::InThe3D());
+				ma_set_in3d(ma_in3d ? 1 : 0);
+				was = ma_in3d ? 1 : 0;
+			}
 			/* S174 (K10): publish it. The synthetic-input hooks in bob_video.cpp count pumps from
 			   PROCESS start, which on the campaign path is hundreds of idles of front end before a
 			   flight exists -- so a takeoff drive has to count from when the sim is actually up. */

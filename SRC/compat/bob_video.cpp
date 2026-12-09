@@ -156,6 +156,7 @@ extern "C" int ma_ole_char(int ch);
 extern "C" int ma_ole_key(int vk);
 
 static int g_devRendered = 0;
+static int g_in3d = 0;
 /* S115 (PO-12 phase 3): set when the legacy execute-buffer path put geometry into the GL
    framebuffer this frame. Declared here because ma_ddraw_present (the legacy 2D present, far
    above the exec code) has to know not to upload the software framebuffer over the top. */
@@ -1849,7 +1850,15 @@ static void present_surface(GLSurface7* s)
 	gl_bind_thread();
 	/* 3D frame: the scene is already in the GL framebuffer; just swap it (don't upload
 	   the back buffer's untouched system-memory bits over the top). */
-	if (g_devRendered) { g_devRendered = 0; if (g_win) { present_dbg("3d-fb"); SDL_GL_SwapWindow(g_win); } return; }
+	/* g_devRendered is BeginScene. g_execDrew is the execute-buffer path.
+	   Either one means the frame is already in the GL framebuffer. Uploading
+	   the software surface on top of it paints the front-end menu over the flight. */
+	if (g_devRendered || g_execDrew) {
+		int which = g_execDrew ? 1 : 0;
+		g_devRendered = 0; g_execDrew = 0;
+		if (g_win) { present_dbg(which ? "exec-3d" : "3d-fb"); SDL_GL_SwapWindow(g_win); }
+		return;
+	}
 	if (!g_win || !s || !s->bits || s->w<=0 || s->h<=0) { if (g_win) { present_dbg("3d-fb"); SDL_GL_SwapWindow(g_win); } return; }
 	if (!g_presentTex) { glGenTextures(1, &g_presentTex); }
 	glBindTexture(GL_TEXTURE_2D, g_presentTex);
@@ -1913,7 +1922,24 @@ extern "C" void ma_ddraw_setpalette(const unsigned char* rgb, int n) {
 /* Upload a top-down BGRA buffer as a full-window textured quad and swap. The
    GDI software-canvas layer (ma_gdi.cpp) composes the whole front-end into one
    BGRA canvas and presents it through here once per idle frame. */
+extern "C" void ma_set_in3d(int on)
+{
+	if (on && !g_in3d && g_win) {
+		gl_bind_thread();
+		int dw = 0, dh = 0;
+		SDL_GL_GetDrawableSize(g_win, &dw, &dh);
+		if (dw <= 0) { dw = g_scrW; dh = g_scrH; }
+		glViewport(0, 0, dw, dh);
+		glClearColor(0.f, 0.f, 0.f, 1.f);
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+		SDL_GL_SwapWindow(g_win);
+		if (getenv("MA_TRACE_3D") || getenv("MA_TRACE_PRESENT"))
+			fprintf(stderr, "[present] 3D start: cleared %dx%d drawable\n", dw, dh);
+	}
+	g_in3d = on ? 1 : 0;
+}
 extern "C" void ma_gl_blit_bgra(const void* px, int w, int h) {
+	if (g_in3d) return;
 	if (!px || w <= 0 || h <= 0) return;
 	ma_ddraw_ensure_window(w, h);
 	if (!g_win) return;
@@ -2958,6 +2984,12 @@ extern "C" void ma_gl_exec_begin(void)
 	SDL_GetWindowSize(g_win, &g_execW, &g_execH);
 	if (g_execW <= 0 || g_execH <= 0) { g_execW = g_scrW; g_execH = g_scrH; }
 	glViewport(0, 0, g_execW, g_execH);
+	if (getenv("MA_TRACE_VIEWPORT")) {
+		static int said = 0;
+		if (!said) { said = 1;
+			fprintf(stderr, "[viewport] exec viewport %dx%d (full window)\n", g_execW, g_execH);
+		}
+	}
 	glClearColor(0.f, 0.f, 0.f, 1.f);
 	glClearDepth(1.0);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);

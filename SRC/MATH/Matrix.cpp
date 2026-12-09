@@ -1865,6 +1865,7 @@ void matrix::multiply(FPMATRIX_PTR t, FPMATRIX_PTR sip)
 //
 //------------------------------------------------------------------------------
 #include "ma_horplus.h"
+extern "C" void ma_window_rect(int* w, int* h);
 void matrix::SetViewParams(Window* win,ANGLES viewCone,SLong viewRange)
 {
 	//Clip the view cone to min/max
@@ -1884,7 +1885,11 @@ void matrix::SetViewParams(Window* win,ANGLES viewCone,SLong viewRange)
 	   this changes NOTHING; it only corrects the modes this port added, where the error runs from
 	   5% (1280x1024) to a 22% SQUASH at 1920x1080. MA_NO_ASPECT_FIX=1 reverts. */
 	double hw;
-	if (getenv("MA_NO_ASPECT_FIX"))
+	int rw = 0, rh = 0;
+	ma_window_rect(&rw, &rh);
+	if (rw > 16 && rh > 16)
+		hw = (double)rh / (double)rw;
+	else if (getenv("MA_NO_ASPECT_FIX"))
 		hw=(double)win->VirtualHeight/(double)(win->VirtualWidth ? win->VirtualWidth : 1);
 	else
 		hw=(double)win->PhysicalHeight/(double)(win->PhysicalWidth ? win->PhysicalWidth : 1);

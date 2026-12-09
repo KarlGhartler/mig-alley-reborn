@@ -157,6 +157,7 @@ ma_resolve(MA_OBJ_SRC
     SRC/MOVECODE/_MOVE.CPP SRC/TEXT/_TEXT.CPP
     SRC/compat/bob_main.cpp     SRC/compat/bob_resources.cpp SRC/compat/bob_stubs.cpp
     SRC/compat/bob_threads.cpp  SRC/compat/bob_video.cpp     SRC/compat/cstring_impl.cpp
+    SRC/compat/ma_pace.cpp
     SRC/compat/ddraw_stubs.cpp  SRC/compat/miles_ail_stub.cpp SRC/compat/ma_openal.cpp
     SRC/compat/ma_music.cpp     SRC/compat/port_link_stubs.cpp SRC/compat/ma_dlgitem.cpp
     SRC/compat/ma_gdi.cpp        SRC/compat/ma_dplay.cpp  SRC/compat/ma_upnp.cpp SRC/compat/sgw_link.cpp SRC/compat/rowan_headtrack.cpp SRC/compat/rowan_bdg.cpp
@@ -304,6 +305,12 @@ if(WIN32)
     add_executable(ma_roots_smoke port/win32/ma_roots_smoke.cpp)
     target_include_directories(ma_roots_smoke PRIVATE ${MA_ROOT}/SRC/compat)
     target_compile_options(ma_roots_smoke PRIVATE -fpermissive)
+    add_executable(ma_pace_smoke port/win32/ma_pace_smoke.cpp SRC/compat/ma_pace.cpp)
+    target_include_directories(ma_pace_smoke PRIVATE ${MA_SDL2_ROOT}/include)
+    target_compile_definitions(ma_pace_smoke PRIVATE FF_LINUX _WIN32)
+    target_compile_options(ma_pace_smoke PRIVATE -fpermissive)
+    target_link_directories(ma_pace_smoke PRIVATE ${MA_SDL2_ROOT}/lib)
+    target_link_libraries(ma_pace_smoke PRIVATE SDL2 winmm)
     # This TU calls the real Win32/Winsock ABI, so it must NOT inherit -fpack-struct=1.
     target_compile_options(ma_win32_posix PRIVATE -fpermissive)
     target_link_libraries(ma_win32_posix PUBLIC ws2_32)

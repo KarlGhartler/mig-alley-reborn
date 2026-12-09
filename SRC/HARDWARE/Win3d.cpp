@@ -3550,10 +3550,13 @@ void direct_3d::SetViewParams(ANGLES fov,Window* w,DirectDP lpdirectd)
 	winHeight=rect.bottom-rect.top;
 	winWidth=rect.right-rect.left;
 
-	//calc width & height of window on screen
-
-	window_width = w->VirtualWidth/w->virtualXscale;
-	window_height = w->VirtualHeight/w->virtualYscale;
+	/* The view rectangle and the screen height have to be the same frame.
+	   GetWindowRect is the real SDL window (2560x1080 borderless). The
+	   virtual surface is still the 800x600 front-end mode. Mixing them
+	   put the origin at (400, 780), the bottom-left corner. */
+	window_width = winWidth;
+	window_height = winHeight;
+	screen_height = (float)winHeight;
 
 	fov=Angles(UWord(fov)>>1);
 	fpTan(fov,FoV);
@@ -3561,6 +3564,17 @@ void direct_3d::SetViewParams(ANGLES fov,Window* w,DirectDP lpdirectd)
 	{
 		double fov_h = (double)FoV, vert = 0;
 		double hw = (double)window_height / (double)(window_width > 0 ? window_width : 1);
+#ifdef MA_LINUX
+		if (getenv("MA_TRACE_VIEWPORT")) {
+			static int saidv = 0;
+			if (!saidv) { saidv = 1;
+				fprintf(stderr, "[viewport] window=%dx%d virtual=%.0fx%.0f\n",
+				        (int)winWidth, (int)winHeight,
+				        (double)w->VirtualWidth / (double)(w->virtualXscale ? w->virtualXscale : 1),
+				        (double)w->VirtualHeight / (double)(w->virtualYscale ? w->virtualYscale : 1));
+			}
+		}
+#endif
 		ma_horplus(fov_h, hw, &fov_h, &vert);
 		FoV = (Float)fov_h;
 		aspectRatio = (Float)vert;
