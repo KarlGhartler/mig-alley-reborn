@@ -13,9 +13,15 @@ leave the install where it is and point the program at it.
 
   `E:\GAMES\90s flight sims\Mig Alley\mig`
 
-  That folder is the one that contains `Mig.exe`, `bfields`, `landscap`,
-  and the squadrons. The program reads `Mig.exe` for dialog and bitmap
-  resources. It does not run `Mig.exe`.
+That folder is the one that contains `Mig.exe`, `bfields`, `landscap`,
+and the squadrons. Spaces in the path are fine. The program reads
+`Mig.exe` for dialog and bitmap resources. It does not run `Mig.exe`.
+
+`roots.dir` in that folder lists the data directories. An absolute path
+there may contain spaces, with or without quotes, and may end in a
+backslash. The program does not look for the CD. The install folder is
+the data root. If a file still cannot be opened, `MA_TRACE_FOPEN=1`
+prints the path and the reason on stderr.
 
 - `wmig.exe` and the DLLs that sit beside it: `SDL2.dll`, `OpenAL32.dll`,
   and the MinGW runtime (`libgcc_s_dw2-1.dll`, `libstdc++-6.dll`,
@@ -63,6 +69,7 @@ These still work, and they override the current directory:
 | `MA_NO_AUDIO=1` | No OpenAL output. |
 | `MA_FLIGHTLOG=1` | Write one CSV row per 20 ms sim tick. Off when unset. See `docs/PARITY.md`. |
 | `MA_FLIGHTLOG_PATH` | CSV path. Set this to a file outside the game install. |
+| `MA_TRACE_FOPEN=1` | Log file opens that fail: the path, errno, and whether the path was a directory. Off when unset. |
 
 Do not copy `wmig.exe` over `Mig.exe`. The resource loader opens `Mig.exe`
 by that name from the game directory.

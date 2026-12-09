@@ -10,6 +10,7 @@
 
 
 #include	"myerror.h"
+#include	"ma_roots.h"
 #include	"files.g"											//JIM 07Nov95
 //DeadCode PD 29Oct96 #include	"mscdex.h"
 
@@ -244,16 +245,19 @@ ULong		currfilesize;
 FILE*		currfilehandle;
 int			nestcount;
 //workspace
-char		pathname[86];
+char		pathname[MA_FILENAMEINDEX + 16];
 /* S81: the "fake long file name" convention had its two magic numbers written out at FOUR
-   sites (fakefile stores the caller's name at namedirdir+128; three resolvers re-derive the
-   same address, and a FileNum is a fake-name request when its low byte is 8). Two of those
-   resolvers had already drifted apart — namenumberedfilelessfail() simply omitted the branch
-   and truncated every name over 12 chars to the 8.3 entry in DIR.DIR, which is what silently
-   wrote the campaign autosave as "Auto Save.sa". Name them once. (BoB names the same two
-   constants; its VALUES differ — 800/50 — because its buffer layout differs, so do not copy
-   them across.) namedirdir is char[256]. */
-enum		{filenameindex=70, fakefileoffset=128, fakefileindex=8};
+   sites (fakefile stores the caller's name at namedirdir+fakefileoffset; three resolvers
+   re-derive the same address, and a FileNum is a fake-name request when its low byte is 8).
+   Two of those resolvers had already drifted apart — namenumberedfilelessfail() simply
+   omitted the branch and truncated every name over 12 chars to the 8.3 entry in DIR.DIR,
+   which is what silently wrote the campaign autosave as "Auto Save.sa". Name them once.
+   (BoB names the same two constants; its VALUES differ — 800/50 — because its buffer layout
+   differs, so do not copy them across.) The directory slot used to be 70 bytes. A retail
+   install path with spaces is longer than that and was written in front of pathname[],
+   which left the filename byte NUL and made the open the directory itself. namedirdir is
+   char[640]. MA_FILENAMEINDEX / MA_FAKEFILEOFFSET live in ma_roots.h. */
+enum		{filenameindex=MA_FILENAMEINDEX, fakefileoffset=MA_FAKEFILEOFFSET, fakefileindex=8};
 int			pathnameindex;
 string		pathnameptr;
 

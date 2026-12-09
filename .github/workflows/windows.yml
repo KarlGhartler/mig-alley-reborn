@@ -59,6 +59,7 @@ jobs:
           export WINEDEBUG=-all
           export WINEPREFIX="$RUNNER_TEMP/wine"
           wine build/ma_find_smoke.exe
+          wine build/ma_roots_smoke.exe
 
       - name: Upload the Windows executable
         uses: actions/upload-artifact@v4

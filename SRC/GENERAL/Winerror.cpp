@@ -236,7 +236,15 @@ static	char String [256];
 
 	Master_3d.QuitGame();
 
-	vsprintf(String, fmt, marker);
+	/* An empty format (LoadString missed the exe string table) used to log
+	   "[SysError] " with no text. Keep the line useful, and don't run vsprintf
+	   off the end of String when the path argument is long. */
+	if (!fmt || !fmt[0])
+		snprintf(String, sizeof String, "(no message)");
+	else
+		vsnprintf(String, sizeof String, fmt, marker);
+	va_end(marker);
+	String[sizeof String - 1] = 0;
 	exitmsg=String;
 
 //TEMP	DestroyWindow ( _Main.hWnd );

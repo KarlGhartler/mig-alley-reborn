@@ -110,6 +110,7 @@ questions about this file may be asked at http://www.simhq.com/
 #include "winfile.h"
 
 #include	"stub3d.h"
+#include	"ma_roots.h"
 //#include	"display.h"
 #ifdef __MSVC__
 
@@ -133,7 +134,10 @@ extern class MathLib	Math_Lib;								//PD 29Nov95
 //
 //
 //char	namedirdir[]="DIR.DIR";
-char	namedirdir[256]={'D','I','R','.','D','I','R',0,	 		0,0,0,0,0,0,0,0,
+/* 32 bytes of literals, then the directory slot is copied at +32, and a
+   fake long name is written at MA_FAKEFILEOFFSET. 640 covers that plus
+   the 80-byte strncpy in fakefile(). */
+char	namedirdir[640]={'D','I','R','.','D','I','R',0,	 		0,0,0,0,0,0,0,0,
 						'R','O','O','T','S','.','D','I','R',	0,0,0,0,0,0,0};
 
 
@@ -361,6 +365,11 @@ void	fileman::Getexedirectory(string	exedir)
 
 void	fileman::GetCDdirectory(string	cddir)
 {
+	/* CDSetup() was the retail drive probe. It is not in this tree, and BDG's
+	   no-CD change lived in the patched Mig.exe, not in source. Leaving the
+	   CD root empty means FIL_CDROMROOTDIR is never consulted. The install
+	   directory (the current directory, via FIL_HEREROOTDIR) is the data root. */
+	(void)cddir;
 //	CDSetup(cddir);												//PD 30Oct96
 }
 
@@ -436,22 +445,24 @@ ULong	mathret;
 		}
 		else
 			parentnum=RAMCACHEHANDLEDIR;
-		//copy the text field which is the directory name
+		//copy the text field which is the directory name.
+		// Unquoted paths keep spaces (an install dir such as "90s flight sims"
+		// used to stop at the first space). Quoted paths are unchanged.
 int		pathstart=outind;
-		if (datascan[0]=='"')
-			do{
-				outptr[outind++]=*++datascan;
-				datalength--;
-			}while (datascan[1]!='"');
-		else
-			while (*datascan>' ')
-			{
-				outptr[outind++]=*(datascan++);
-				datalength--;
-			}
+		{
+			char	pathtmp[MA_FILENAMEINDEX + 1];
+			int		used = 0;
+			int		n = ma_roots_take_path(datascan, (int)datalength, pathtmp, (int)sizeof pathtmp, &used);
+			int		k;
+			for (k = 0; k < n; k++)
+				outptr[outind++] = pathtmp[k];
+			if (used > (int)datalength) used = (int)datalength;
+			datascan += used;
+			datalength -= (ULong)used;
+		}
 		outptr[outind++]=0;
 		//skip to end of line
-		while (*datascan!='\n')
+		while (datalength>0 && *datascan!='\n')
 		{
 			datascan++;
 			datalength--;
@@ -571,21 +582,21 @@ int		outind=0,
 				datalength--;
 			}
 		}
-		//copy the text field which is the directory name
-		if (datascan[0]=='"')
-			do{
-				outptr[outind++]=*++datascan;
-				datalength--;
-			}while (datascan[1]!='"');
-		else
-			while (*datascan>' ')
-			{
-				outptr[outind++]=*(datascan++);
-				datalength--;
-			}
+		//copy the text field which is the directory name (spaces kept; see translatedirlist)
+		{
+			char	pathtmp[MA_FILENAMEINDEX + 1];
+			int		used = 0;
+			int		n = ma_roots_take_path(datascan, (int)datalength, pathtmp, (int)sizeof pathtmp, &used);
+			int		k;
+			for (k = 0; k < n; k++)
+				outptr[outind++] = pathtmp[k];
+			if (used > datalength) used = datalength;
+			datascan += used;
+			datalength -= used;
+		}
 		outptr[outind++]=0;
 		//skip to end of line
-		while (*datascan!='\n')
+		while (datalength>0 && *datascan!='\n')
 		{
 			datascan++;
 			datalength--;
@@ -695,6 +706,8 @@ string			srcpos=&((string) getdata(fbp))[direntries[reqdir].dirnameind];
 				//delete fbp;	//it is a local var!
 				}
 				//Recursively call makedirectoryname
+				if (strsize>pathend)
+					_Error.EmitSysErr("Directory path too long (%i)", strsize);
 				pathend=pathend-strsize;
 				makedirectoryname(direntries[reqdir].parentdir,pathend);
 				//copy local buffer to path space (add '\')
@@ -713,28 +726,15 @@ fileblock	tmp((direntries[reqdir].driverfile==RCH_DIRBASE)
 								:	dirrootblock);
 
 string		srcpos=&((string) getdata(tmp))[direntries[reqdir].dirnameind];
-int			strsize=strlen(srcpos);
+int			placed;
 			//copy name to path space, (add '\' if required)
 			if ((direntries[reqdir].dirnameind!=ALIASDIRIND))
 			{													//DAW 03Oct96
-				if (	(strsize!=0)		//(add '\' if required)
-		   		&&(srcpos[strsize-1]!='\\')
-		   		&&(srcpos[strsize-1]!=':')
-		   		)
-				{				// Backslash required
-					pathnameindex=pathend-(strsize+1);
-	string			trgpos=&pathname[pathnameindex];
-					pathnameptr=trgpos;
-					while (strsize--)	*(trgpos++)=*(srcpos++);
-					*trgpos='\\';
-				}
-				else
-				{				// Backslash not required
-					pathnameindex=pathend-(strsize);
-	string			trgpos=&pathname[pathnameindex];
-					pathnameptr=trgpos;
-					while (strsize--)	*(trgpos++)=*(srcpos++);
-				}
+				placed=ma_place_dir(pathname, pathend, srcpos);
+				if (placed<0)
+					_Error.EmitSysErr("Directory path too long (%i)", (int)strlen(srcpos));
+				pathnameindex=placed;
+				pathnameptr=&pathname[pathnameindex];
 			}
 			else
 			{
@@ -1058,8 +1058,9 @@ FILE*	retval=easyopennumberedfile(MyFile);
     #ifdef __MSVC__
     	CString string;
 		char* n=pathnameptr;
-		char buffer[80];
-		strcpy(buffer,pathnameptr);
+		char buffer[MA_FILENAMEINDEX + 16];
+		strncpy(buffer, pathnameptr ? pathnameptr : "", sizeof buffer - 1);
+		buffer[sizeof buffer - 1] = 0;
 //DeadCode AMM 09Jul99 		int level=LockExchange(&interlocker,0);
 		char* fname=buffer;									  //JIM 21/12/98
 		if (dirnum(MyFile)==assumefakedir && (MyFile&255)==fakefileindex)		  //JIM 21/12/98
@@ -1068,14 +1069,18 @@ FILE*	retval=easyopennumberedfile(MyFile);
 //DEADCODE RDH 20/05/99 		if(MessageBox(Master_3d.winst,"Please insert correct media for above file",fname,MB_RETRYCANCEL)
 //DEADCODE RDH 20/05/99 			==IDCANCEL)
 		BLOCKCHILD=true;
-		string.LoadString(IDS_INSERTCD);
+		if (!string.LoadString(IDS_INSERTCD))
+			string = "Please insert the MiG Alley CD";
+		if (getenv("MA_TRACE_FOPEN"))
+			fprintf(stderr, "[open] FileNum=%04X path=[%s]\n", (unsigned)MyFile, fname ? fname : "");
 //			HWND upperwnd=HWND_BOTTOM;  
 //			::SetWindowPos(m_hWnd,upperwnd,0,0,0,0,SWP_NOACTIVATE+SWP_NOMOVE+SWP_NOSIZE);
 
 		if(MessageBox(NULL,string,fname,MB_RETRYCANCEL|MB_SYSTEMMODAL|MB_TOPMOST|MB_SETFOREGROUND|MB_ICONHAND)
 			==IDCANCEL)
 		{
-				string.LoadString(IDS_FILENOTEXIST);
+				if (!string.LoadString(IDS_FILENOTEXIST))
+					string = "File %04X does not exist for reading: %s";
 
 				_Error.ReallyEmitSysErr(string,
 							 MyFile,pathnameptr);

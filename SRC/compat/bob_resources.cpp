@@ -191,10 +191,17 @@ extern "C" int bob_load_string(HMODULE_T h, unsigned id, char* buf, int maxlen){
 			}
 		return 0;
 	}
-	BobResModule* m = h ? (BobResModule*)h : g_resModule;
-	if (!m || !buf || maxlen<=0) return 0;
+	/* String tables live in Mig.exe (g_mainModule). Afx's resource handle is often
+	   still null at the first file-open dialog, which used to LoadString into an
+	   empty CString and log a blank message box. Try the requested module, then
+	   the main exe. */
+	BobResModule* primary = h ? (BobResModule*)h : g_resModule;
+	if (!primary) primary = g_mainModule;
+	if (!primary || !buf || maxlen<=0) return 0;
 	uint32_t size=0;
-	const uint8_t* p = res_get(m, 6 /*RT_STRING*/, (id>>4)+1, &size);
+	const uint8_t* p = res_get(primary, 6 /*RT_STRING*/, (id>>4)+1, &size);
+	if (!p && g_mainModule && g_mainModule != primary)
+		p = res_get(g_mainModule, 6, (id>>4)+1, &size);
 	if (getenv("MA_TRACE_STR")) { static int n=0; if(n++<30) fprintf(stderr,"[str] id=%u(0x%x) bundle=%u found=%d\n", id, id, (id>>4)+1, p!=0); }
 	if (!p) return 0;
 	const uint8_t* end = p + size;

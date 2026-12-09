@@ -22,6 +22,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cerrno>
 #include <cctype>
 #include <unistd.h>
 #include <fcntl.h>
@@ -61,7 +62,11 @@ static int resolve_nocase_uncached(const char *filepath, char *resolved, size_t 
 		work[i] = (filepath[i] == '\\') ? '/' : filepath[i];
 	work[i] = '\0';
 
-	/* Map a Windows drive-absolute path onto $BOB_DRIVE_C. */
+	/* Map a Windows drive-absolute path onto $BOB_DRIVE_C.
+	   On a native Windows install the drive letter is already the real path.
+	   Remapping E:\GAMES\... onto a Wine drive_c prefix makes every open miss
+	   and the missing-file dialog fires. Linux keeps the mapping. */
+#if !defined(_WIN32)
 	const char *drive_c = getenv("BOB_DRIVE_C");
 	const char *rem = NULL;
 	if (((work[0]>='A'&&work[0]<='Z')||(work[0]>='a'&&work[0]<='z')) && work[1]==':')
@@ -73,6 +78,9 @@ static int resolve_nocase_uncached(const char *filepath, char *resolved, size_t 
 		snprintf(mapped, sizeof(mapped), "%s%s", drive_c, rem);
 		strncpy(work, mapped, sizeof(work)-1); work[sizeof(work)-1]='\0';
 	}
+#else
+	(void)0;
+#endif
 
 	if (access(work, F_OK) == 0) {
 		strncpy(resolved, work, resolvedSize - 1); resolved[resolvedSize - 1] = '\0'; return 0;
@@ -313,6 +321,16 @@ static int ma_palclust_redirect(const char *in, char *out, size_t outsz)
 	memcpy(out, in, d - 8); strcpy(out + d - 8, "COCKPITS"); out[d] = b[0]; out[d + 1] = 0; strcat(out, "YAK9"); size_t l = strlen(out); out[l] = b[0]; out[l + 1] = 0; strcat(out, "PALCLUST.X8");
 	return 1;
 }
+/* MA_TRACE_FOPEN=1 logs opens that do not return a file: the path, errno,
+   and whether the hit was a directory. BOB_TRACE_FOPEN still logs every open.
+   Checked on each failure so a value set after startup is honoured. */
+static int ma_trace_fopen_fail(void) {
+	const char *a = getenv("MA_TRACE_FOPEN");
+	if (a && a[0] && strcmp(a, "0") != 0 && strcmp(a, "off") != 0
+	    && strcmp(a, "false") != 0 && strcmp(a, "no") != 0)
+		return 1;
+	return getenv("BOB_TRACE_FOPEN") ? 1 : 0;
+}
 extern "C" FILE *fopen_nocase(const char *filepath, const char *mode) {
 	if (!filepath || !mode) return NULL;
 	static const int trace = getenv("BOB_TRACE_FOPEN") ? 1 : 0;
@@ -338,9 +356,13 @@ extern "C" FILE *fopen_nocase(const char *filepath, const char *mode) {
 		ma_pathcache_flush();
 	char resolved[2048];
 	if (resolve_nocase(filepath, resolved, sizeof(resolved)) == 0) {
-		if (trace) fprintf(stderr, "[fopen] OK   [%s] (%s) -> %s\n", filepath, mode, resolved);
 		struct stat st;
-		if (stat(resolved, &st) == 0 && ((st.st_mode & 0170000) == 0040000)) return NULL;
+		if (stat(resolved, &st) == 0 && ((st.st_mode & 0170000) == 0040000)) {
+			if (ma_trace_fopen_fail())
+				fprintf(stderr, "[fopen] MISS [%s] (%s) -> %s (directory)\n", filepath, mode, resolved);
+			return NULL;
+		}
+		if (trace) fprintf(stderr, "[fopen] OK   [%s] (%s) -> %s\n", filepath, mode, resolved);
 		return fopen(resolved, mode);
 	}
 	/* dial640 -> dial800 fallback (read paths only) */
@@ -352,7 +374,8 @@ extern "C" FILE *fopen_nocase(const char *filepath, const char *mode) {
 			return fopen(resolved, mode);
 		}
 	}
-	if (trace) fprintf(stderr, "[fopen] MISS [%s] (%s)\n", filepath, mode);
+	if (trace || ma_trace_fopen_fail())
+		fprintf(stderr, "[fopen] MISS [%s] (%s) errno=%d\n", filepath, mode, errno);
 	if (strchr(mode, 'w') || strchr(mode, 'a')) return fopen(resolved, mode);
 	return NULL;
 }
