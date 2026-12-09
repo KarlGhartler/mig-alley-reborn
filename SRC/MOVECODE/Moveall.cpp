@@ -71,6 +71,9 @@ questions about this file may be asked at http://www.simhq.com/
 //DeadCode DAW 03Jun99 #define		DBGMEMTEST
 
 #include	<math.h>	/* MPVIS-1 S3: peer range */
+#include	<stdio.h>
+#include	<stdlib.h>
+#include	<string.h>
 #include	"dosdefs.h"											//JIM 17Nov96
 	#define F_COMMON
 	#define F_GRAFIX
@@ -145,6 +148,97 @@ int		mobileitem::timeofday=0;
 
 //extern Replay	_Replay;
 //extern DPlay _DPlay;
+
+#if defined(MA_LINUX)
+/* MA_FLIGHTLOG: one CSV row per sim tick (MoveAll, the 20 ms step). Off unless the
+   variable is set. Reads aircraft fields and writes a file; it does not write game
+   state. After the first check, an unset variable returns immediately.
+   MA_FLIGHTLOG=1 logs the controlled aircraft (else the seen player). MA_FLIGHTLOG=all
+   logs every aircraft. MA_FLIGHTLOG_PATH overrides the output file (default flightlog.csv
+   in the current directory; point it outside the game install). */
+static void ma_flightlog_tick()
+{
+	static int mode = -1;
+	static FILE* fp = 0;
+	static unsigned long tick = 0;
+	static unsigned long t_cs = 0;
+	static int rows = 0;
+	if (mode < 0)
+	{
+		const char* e = getenv("MA_FLIGHTLOG");
+		mode = (!e || !e[0] || e[0] == '0') ? 0
+		     : (e[0] == 'a' && e[1] == 'l' && e[2] == 'l' && e[3] == 0) ? 2
+		     : 1;
+	}
+	if (!mode) return;
+	if (!mobileitem::ACHead()) return;
+
+	AirStrucPtr me = Manual_Pilot.ControlledAC2 ? Manual_Pilot.ControlledAC2 : Persons2::PlayerSeenAC;
+	if (mode == 1 && !me) return;
+
+	const int step = Timer_Code.FRAMETIME;
+	t_cs += (unsigned long)(step > 0 ? step : 0);
+	tick++;
+
+	if (!fp)
+	{
+		const char* path = getenv("MA_FLIGHTLOG_PATH");
+		if (!path || !path[0]) path = "flightlog.csv";
+		fp = fopen(path, "wb");
+		if (!fp)
+		{
+			fprintf(stderr, "[flightlog] cannot open %s\n", path);
+			mode = 0;
+			return;
+		}
+		fprintf(fp, "tick,t_s,frametime_cs,uid,player,x_cm,y_cm,z_cm,alt_m,vel_mm_per_cs,speed_mps,mach,hdg_deg,pitch_deg,roll_deg,hdg_raw,pitch_raw,roll_raw,manoeuvre\n");
+		if (me)
+			fprintf(stderr, "[flightlog] %s  AirStruc offsets: World=%ld vel=%ld hdg=%ld pitch=%ld roll=%ld\n",
+			        path,
+			        (long)((const char*)&me->World - (const char*)me),
+			        (long)((const char*)&me->vel - (const char*)me),
+			        (long)((const char*)&me->hdg - (const char*)me),
+			        (long)((const char*)&me->pitch - (const char*)me),
+			        (long)((const char*)&me->roll - (const char*)me));
+		else
+			fprintf(stderr, "[flightlog] %s\n", path);
+		fflush(stderr);
+	}
+
+	for (MobileItemPtr e = mobileitem::ACHead(); e; e = e->nextmobile)
+	{
+		AirStrucPtr ac = (AirStrucPtr)e;
+		if (!ac) continue;
+		const int player = (ac == me) ? 1 : 0;
+		if (mode == 1 && !player) continue;
+		char mach[32];
+		mach[0] = 0;
+		if (ac->fly.pModel && ac->fly.pInst)
+			snprintf(mach, sizeof mach, "%.6f", (double)ac->fly.pInst->MachNo);
+		const double deg = 360.0 / 65536.0;
+		fprintf(fp, "%lu,%.2f,%d,%u,%d,%ld,%ld,%ld,%.2f,%d,%.3f,%s,%.4f,%.4f,%.4f,%d,%d,%d,%d\n",
+		        tick,
+		        (double)t_cs / 100.0,
+		        step,
+		        (unsigned)ac->uniqueID.count,
+		        player,
+		        (long)ac->World.X, (long)ac->World.Y, (long)ac->World.Z,
+		        (double)ac->World.Y / 100.0,
+		        (int)ac->vel,
+		        (double)ac->vel * 0.1,
+		        mach,
+		        (double)(SWord)ac->hdg.a * deg,
+		        (double)(SWord)ac->pitch.a * deg,
+		        (double)(SWord)ac->roll.a * deg,
+		        (int)(SWord)ac->hdg.a,
+		        (int)(SWord)ac->pitch.a,
+		        (int)(SWord)ac->roll.a,
+		        (int)ac->ai.manoeuvre);
+		if (++rows >= 50) { rows = 0; fflush(fp); }
+		if (mode == 1) break;
+	}
+}
+#endif
 
 //컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴
 //Procedure		MoveAll
@@ -320,6 +414,7 @@ void mobileitem::MoveAll(WorldStuff& world)
 			frames++;
 		}
 	}
+	ma_flightlog_tick();
 #endif
 }
 

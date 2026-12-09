@@ -17,9 +17,12 @@ leave the install where it is and point the program at it.
   and the squadrons. The program reads `Mig.exe` for dialog and bitmap
   resources. It does not run `Mig.exe`.
 
-- `wmig.exe`, `SDL2.dll`, and `OpenAL32.dll` from the CI artifact
-  `wmig-win32`, or from a local build (below). Keep those three files
-  together. They can live in any directory that is not the game install.
+- `wmig.exe` and the DLLs that sit beside it: `SDL2.dll`, `OpenAL32.dll`,
+  and the MinGW runtime (`libgcc_s_dw2-1.dll`, `libstdc++-6.dll`,
+  `libwinpthread-1.dll`) when the exe was not linked statically. Keep
+  that whole set together. They can live in any directory that is not
+  the game install. A zip of one such build is described in
+  `docs/PARITY.md`.
 
 Music is silent in this build. The Miles sample path is OpenAL, so sound
 effects play. Smacker intros are skipped. Neither change touches the
@@ -58,6 +61,8 @@ These still work, and they override the current directory:
 | `BOB_DRIVE_C` | A Wine-style drive root; the program then uses `<that>\rowan\mig`. |
 | `BOB_NO_RUN=1` | Load and link, do not enter the game. |
 | `MA_NO_AUDIO=1` | No OpenAL output. |
+| `MA_FLIGHTLOG=1` | Write one CSV row per 20 ms sim tick. Off when unset. See `docs/PARITY.md`. |
+| `MA_FLIGHTLOG_PATH` | CSV path. Set this to a file outside the game install. |
 
 Do not copy `wmig.exe` over `Mig.exe`. The resource loader opens `Mig.exe`
 by that name from the game directory.
