@@ -178,8 +178,8 @@ struct	FF_Shake
 	FF_Shake()	{pRandX=pRandY=pShakeX=pShakeY=NULL;}
 	void	Init(IDirectInputDevice2A* d);
 	bool	Set(SWord mx,SWord mz,SWord fx,SWord fz,bool rnd);
-	bool	SetX(SWord mag,SWord freq,bool rnd);
-	bool	SetZ(SWord mag,SWord freq,bool rnd);
+	bool	SetX(int mag,int freq,bool rnd);
+	bool	SetZ(int mag,int freq,bool rnd);
 	bool	Poll();
 	bool	Tick()	{return false;}
 };

@@ -13,9 +13,11 @@ extern "C" __declspec(dllimport) unsigned int __stdcall timeBeginPeriod(unsigned
 #include <stdio.h>
 #include <stdlib.h>
 
+static unsigned g_ma_sim_ms = 0;
+extern "C" unsigned ma_sim_ms(void) { return g_ma_sim_ms; }
+
 extern "C" void ma_sim_pace(void)
 {
-	if (getenv("MA_NO_SIM_PACE")) return;
 	static long tick_ns = -1;
 	static int armed = 0;
 	if (!armed) {
@@ -23,19 +25,23 @@ extern "C" void ma_sim_pace(void)
 		long ms = (e && e[0]) ? atol(e) : 20;
 		if (ms < 1) ms = 1;
 		tick_ns = ms * 1000000L;
-		if (SDL_WasInit(SDL_INIT_TIMER) == 0) {
-			if (SDL_InitSubSystem(SDL_INIT_TIMER) != 0)
-				fprintf(stderr, "[pace] SDL_InitSubSystem(TIMER) failed: %s\n", SDL_GetError());
-		}
-#if defined(_WIN32)
-		unsigned int mr = timeBeginPeriod(1);
-		if (mr != 0)
-			fprintf(stderr, "[pace] timeBeginPeriod(1) failed (%u); the tick may run fast\n", (unsigned)mr);
-#endif
 		armed = 1;
-		fprintf(stderr, "[pace] %ld ms absolute deadline\n", tick_ns / 1000000L);
-		fflush(stderr);
+		if (!getenv("MA_NO_SIM_PACE")) {
+			if (SDL_WasInit(SDL_INIT_TIMER) == 0) {
+				if (SDL_InitSubSystem(SDL_INIT_TIMER) != 0)
+					fprintf(stderr, "[pace] SDL_InitSubSystem(TIMER) failed: %s\n", SDL_GetError());
+			}
+#if defined(_WIN32)
+			unsigned int mr = timeBeginPeriod(1);
+			if (mr != 0)
+				fprintf(stderr, "[pace] timeBeginPeriod(1) failed (%u); the tick may run fast\n", (unsigned)mr);
+#endif
+			fprintf(stderr, "[pace] %ld ms absolute deadline\n", tick_ns / 1000000L);
+			fflush(stderr);
+		}
 	}
+	g_ma_sim_ms += (unsigned)(tick_ns / 1000000L);
+	if (getenv("MA_NO_SIM_PACE")) return;
 	static Uint64 next = 0;
 	static int inited = 0;
 	static int trace = -1;

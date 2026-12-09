@@ -5798,6 +5798,14 @@ void	Miles::SmackerOff()
  		AIL_set_digital_master_volume(dig,Save_Data.vol.uisfx);
 }
 
+#if defined(MA_LINUX)
+extern "C" void ma_pad_ff_defaults(void)
+{
+	Save_Data.flightdifficulty |= FD_FF_GUN;
+	Save_Data.flightdifficulty |= FD_FF_BUFFET;
+	fprintf(stderr, "[pad] force feedback gun and buffet on\n");
+}
+#endif
 void	Miles::StopShooting()
 {
 	Log_Stack.Check(LogStack::MOVECODE);

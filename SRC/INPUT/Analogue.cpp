@@ -89,6 +89,12 @@ questions about this file may be asked at http://www.simhq.com/
 #include <stdio.h>
 extern "C" int ma_input_present(void);
 extern "C" int ma_pad_connected(void);
+extern "C" void ma_pad_shake(int axis, int mag, int freq);
+extern "C" void ma_pad_ff_defaults(void);
+static int ma_ac4_axes(const RunTimeDevDesc& d) {
+	return d.axismaps[0]==(char)AU_AILERON && d.axismaps[1]==(char)AU_ELEVATOR
+	    && d.axismaps[2]==(char)AU_THROTTLE && d.axismaps[4]==(char)AU_RUDDER;
+}
 #endif
 
 Analogue	_Analogue;
@@ -308,7 +314,7 @@ Bool	Analogue::Initialise(int HWNDw,int HINSTANCEi)
 				RunTimeDevDesc& d=runtimedevices[n];
 				d.devid.Data1=1; d.devid.Data2=0; d.devid.Data3=0;
 				for (int b=0;b<8;b++) d.devid.Data4[b]=0;
-				d.useff=false; d.usedelta=false; d.bigdead=false; d.ismouse=false;
+				d.useff=true; d.usedelta=false; d.bigdead=false; d.ismouse=false;
 				d.dev=0; d.dev2=0;
 				for (int a=0;a<RunTimeDevDesc::MAXMAPS;a++) d.prevhatbuts[a]=0;
 				joy=n;
@@ -316,7 +322,7 @@ Bool	Analogue::Initialise(int HWNDw,int HINSTANCEi)
 			}
 			if (joy>=0) {
 				RunTimeDevDesc& d=runtimedevices[joy];
-				d.useff=false;
+				d.useff=true;
 				d.ismouse=false;
 				for (int a=0;a<RunTimeDevDesc::MAXMAPS;a++) {
 					d.axismaps[a]=(char)AU_UNASSIGNED;
@@ -328,9 +334,17 @@ Bool	Analogue::Initialise(int HWNDw,int HINSTANCEi)
 				d.axismaps[4]=(char)AU_RUDDER;
 				fprintf(stderr, "[pad] %s joystick axes for Ace Combat 4 (roll, pitch, throttle, rudder). Controls can still change them.\n",
 				        noSaved ? "default" : "added");
+				ma_pad_ff_defaults();
 			}
-		} else
+		} else {
 			fprintf(stderr, "[pad] saved flight axes kept\n");
+			/* The previous build stored this pad with force feedback off.
+			   Turn it on once. A later save keeps whatever the Controls screen writes. */
+			if (joy>=0 && !runtimedevices[joy].useff && ma_ac4_axes(runtimedevices[joy])) {
+				runtimedevices[joy].useff=true;
+				ma_pad_ff_defaults();
+			}
+		}
 	}
 #endif
 	FFdevice=NULL;
@@ -804,8 +818,8 @@ void	FF_Push::Init(IDirectInputDevice2A* d)
 	{
 		SWFF_CreateRawAxisForceEffect(dev,&pForceX,0,X_AXIS);
 		SWFF_CreateRawAxisForceEffect(dev,&pForceY,0,Y_AXIS);
-		pForceX->Start(1,0);
-		pForceY->Start(1,0);
+		if (pForceX) pForceX->Start(1,0);
+		if (pForceY) pForceY->Start(1,0);
 //DEADCODE DAW 06/05/99 	Set(30000,30000,10);
 //DEADCODE DAW 06/05/99 	Poll();
 //DEADCODE DAW 06/05/99 	Poll();
@@ -853,6 +867,7 @@ bool	FF_Push::SetZ(SWord z,int dur)
 bool	FF_Push::Poll()
 {
 	if (!(triggerX||triggerZ))	return false;
+	if (!pForceX && !pForceY) { triggerX=triggerZ=false; return false; }
 	if (durationX<0)
 		MX=0;
 	if (durationZ<0)
@@ -947,6 +962,7 @@ void	FF_Stiff::Init(IDirectInputDevice2A* d)
 bool	FF_Stiff::Poll()
 {
 	if (!trigger)	return false;
+	if (!pStiffX && !pStiffY) { trigger=false; return false; }
 	SWFF_ChangeAxisCenter(pStiffX,(SX)/3,CX/3);
 //TEMPCODE DAW 05/05/99 	pStiffX->Start(1,0);
 	SWFF_ChangeAxisCenter(pStiffY,(SZ)/3,CZ/3);
@@ -1023,6 +1039,7 @@ void	FF_Damp::Init(IDirectInputDevice2A* d)
 bool	FF_Damp::Poll()
 {
 	if (!trigger)	return false;
+	if (!pDampX && !pDampY) { trigger=false; return false; }
 	SWFF_ChangeAxisDamping(pDampX,(MX)/3);
 //TEMPCODE DAW 05/05/99 	pStiffX->Start(1,0);
 	SWFF_ChangeAxisDamping(pDampY,(MZ)/3);
@@ -1052,45 +1069,44 @@ bool	FF_Shake::Set(SWord mx,SWord mz,SWord fx,SWord fz,bool rnd)
 	return true;
 }
 
-#if defined(MA_LINUX)
-extern "C" void ma_pad_effect(int mag, int freq, const char* why);
-#endif
-bool	FF_Shake::SetX(SWord mx,SWord fx,bool rnd)
+bool	FF_Shake::SetX(int mx,int fx,bool rnd)
 {
 //DEADCODE RDH 23/05/99 	long qMX = mx;
 //DEADCODE RDH 23/05/99 	long qFX = fx;
 //DEADCODE RDH 23/05/99 	Mono_Text.PrintAt(5, 5, qMX, UByteP("M X "));
 //DEADCODE RDH 23/05/99 	Mono_Text.PrintAt(5, 6, qFX, UByteP("F X "));
-	if (MX==mx && FX==fx && randomX==rnd)
+	const SWord sm=(SWord)mx, sf=(SWord)fx;
+	if (MX==sm && FX==sf && randomX==rnd)
 		return false;
 	if (rnd && pRandX==NULL)
 		return false;
-	MX=mx;
-	FX=fx;
+	MX=sm;
+	FX=sf;
 	randomX==rnd;
 	triggerX=true;
 #if defined(MA_LINUX)
-	ma_pad_effect((int)mx, (int)fx, "shake-x");
+	ma_pad_shake(0, mx, fx);
 #endif
 	return true;
 }
 
-bool	FF_Shake::SetZ(SWord mz,SWord fz,bool rnd)
+bool	FF_Shake::SetZ(int mz,int fz,bool rnd)
 {
 //DEADCODE RDH 23/05/99 	long qMZ = mz;
 //DEADCODE RDH 23/05/99 	long qFZ = fz;
 //DEADCODE RDH 23/05/99 	Mono_Text.PrintAt(5, 8, qMZ, UByteP("M Z "));
 //DEADCODE RDH 23/05/99 	Mono_Text.PrintAt(5, 9, qFZ, UByteP("F Z "));
-	if (MZ==mz && FZ==fz && randomZ==rnd)
+	const SWord sm=(SWord)mz, sf=(SWord)fz;
+	if (MZ==sm && FZ==sf && randomZ==rnd)
 		return false;
 	if (rnd && pRandY==NULL)
 		return false;
-	MZ=mz;
-	FZ=fz;
+	MZ=sm;
+	FZ=sf;
 	randomZ==rnd;
 	triggerZ=true;
 #if defined(MA_LINUX)
-	ma_pad_effect((int)mz, (int)fz, "shake-z");
+	ma_pad_shake(1, mz, fz);
 #endif
 	return true;
 }
@@ -1113,8 +1129,8 @@ void	FF_Shake::Init(IDirectInputDevice2A* d)
 			pRandX->Start(1,0);
 			pRandY->Start(1,0);
 		}
-		pShakeX->Start(1,0);
-		pShakeY->Start(1,0);
+		if (pShakeX) pShakeX->Start(1,0);
+		if (pShakeY) pShakeY->Start(1,0);
 	}
 //DEADCODE DAW 06/05/99 	Set(30000,30000,20,20,false);
 //DEADCODE DAW 06/05/99 	Poll();
@@ -1131,6 +1147,10 @@ bool	FF_Shake::Poll()
 {
 	if (!(triggerX || triggerZ))
 		return false;
+	if (!pShakeX && !pShakeY && !pRandX && !pRandY) {
+		triggerX=triggerZ=false;
+		return false;
+	}
 	if (triggerX)
 	{
 		if (randomX!=lastrandomX)

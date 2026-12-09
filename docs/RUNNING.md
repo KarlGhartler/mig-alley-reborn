@@ -93,8 +93,11 @@ Plug the controller in before you start the game. The first launch that has
 no saved joystick writes an Ace Combat 4 layout into the device list. The
 Controls screen still edits those axes, and a later save is left alone.
 Mouse and keyboard are unchanged. The log line is `[pad] controller ... preset=ac4`.
-Rumble is the motors only: the right trigger is yaw, so it is not given a
-resistance effect.
+The first time that layout is added, gun and buffet force feedback are switched on.
+A later change in Controls is kept. Rumble uses the motors: gunfire is a
+high-frequency pulse at the gun's rate, buffet and ground roll are the
+low-frequency motor. `MA_TRACE_PAD=1` prints each motor update and a
+buffet level about once a second, with `t=` in sim milliseconds.
 
 `ma_input.cfg` (or the file named by `MA_INPUT`) selects the layout:
 

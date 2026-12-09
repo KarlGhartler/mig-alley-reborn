@@ -116,6 +116,9 @@ questions about this file may be asked at http://www.simhq.com/
 #include "mytime.h"
 #include "myerror.h"
 #include "savegame.h"
+#if defined(MA_LINUX)
+extern "C" int ma_pad_wants_ff(void);
+#endif
 #include "3dinstr.h"												//RJS 02Dec97
 #include "miles.h"
 #include "replay.h"
@@ -1125,7 +1128,11 @@ void Model::RealBase (AirStrucPtr const ControlledAC)
 	_Miles.PlayWindyMiller(ControlledAC);										//RJS 21May99
 	
 //	Force Feedback Stuff		//CSB		21/8/98
-	if (_Analogue.ForceAxes[0])
+	if (_Analogue.ForceAxes[0]
+#if defined(MA_LINUX)
+		|| ma_pad_wants_ff()
+#endif
+		)
 		CalcStickForceFeedback();	//fix this !!!!
 
 //DeadCode CSB 01/07/99		static FCRD AveRotVel;

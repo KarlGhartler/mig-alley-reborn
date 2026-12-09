@@ -846,16 +846,100 @@ static int pad_button_down(int inst) {
 	if (b<0 || b>=SDL_CONTROLLER_BUTTON_MAX) return 0;
 	return SDL_GameControllerGetButton(g_pad, (SDL_GameControllerButton)b) ? 1 : 0;
 }
-extern "C" void ma_pad_effect(int mag, int freq, const char* why) {
+/* Held motor levels. The game sets a shake once per burst and then ignores
+   repeats, and a 16-bit store wrapped 65000 down to 536. Levels stay here,
+   0..65535, until the game clears them. Guns pulse the high-frequency motor.
+   Buffet, ground roll and the gun's thump share the low-frequency motor. */
+static int g_srcGun = 0, g_srcGunHz = 0, g_srcBuffet = 0, g_srcGround = 0, g_srcHit = 0;
+static int g_sentLow = 0, g_sentHigh = 0;
+static Uint32 g_sentAt = 0;
+static unsigned g_buffetLogAt = 0;
+extern "C" unsigned ma_sim_ms(void);
+static int pad_ff_level(int mag) {
+	if (mag < 0) mag = -mag;
+	if (mag > 65000) mag = 65000;
+	return (int)((mag * 65535LL) / 65000);
+}
+extern "C" void ma_pad_shake(int axis, int mag, int freq) {
+	const int level = pad_ff_level(mag);
+	const int hz = freq < 0 ? -freq : freq;
+	const int prevG = g_srcGun, prevB = g_srcBuffet, prevR = g_srcGround;
+	if (axis == 1) {
+		g_srcGun = level;
+		g_srcGunHz = level ? hz : 0;
+	} else if (level == 0) {
+		g_srcBuffet = 0;
+		g_srcGround = 0;
+	} else if (hz == 10) {
+		/* CalcStickForceFeedback uses 10 Hz for stall buffet and the ground speed for wheel rumble. */
+		g_srcBuffet = level;
+		g_srcGround = 0;
+	} else {
+		g_srcGround = level;
+		g_srcBuffet = 0;
+	}
+	const int gunCh = prevG != g_srcGun;
+	const int big = (prevB > g_srcBuffet ? prevB - g_srcBuffet : g_srcBuffet - prevB) >= 2000
+	              || (prevR > g_srcGround ? prevR - g_srcGround : g_srcGround - prevR) >= 2000
+	              || ((prevB || prevR) && !g_srcBuffet && !g_srcGround);
+	if (gunCh || big || pad_trace())
+		fprintf(stderr, "[pad] rumble t=%u gun=%d hz=%d buffet=%d ground=%d hit=%d\n",
+		        ma_sim_ms(), g_srcGun, g_srcGunHz, g_srcBuffet, g_srcGround, g_srcHit);
+}
+static void pad_gun_pulse(unsigned now, int* low, int* high) {
+	int hz = g_srcGunHz;
+	if (hz < 1) hz = 12;
+	if (hz > 200) hz = 200;
+	/* The stick is polled about every 20 ms, so a shorter pulse is easy to
+	   miss. Group rounds until the thump and the gap are each about 40 ms. */
+	int group = 1;
+	while (group < 24 && (1000 * group / hz) < 80) group++;
+	int period = 1000 * group / hz;
+	if (period < 80) period = 80;
+	if (period > 180) period = 180;
+	int width = 40;
+	if (width > period / 2) width = period / 2;
+	if ((int)(now % (unsigned)period) < width) {
+		*high = g_srcGun;
+		int thump = g_srcGun / 4;
+		if (thump > *low) *low = thump;
+	}
+}
+static void pad_rumble_tick(void) {
 	if (!g_pad) return;
-	int m = mag<0 ? -mag : mag;
-	if (m>65535) m=65535;
-	/* R2 is the yaw axis in the Ace Combat 4 layout, so a trigger-resistance
-	   packet would fight the rudder. Gunfire and buffet stay on the motors. */
-	const Uint32 ms = 120;
-	SDL_GameControllerRumble(g_pad, (Uint16)m, (Uint16)m, ms);
+	const unsigned now = SDL_GetTicks();
+	const unsigned sim = ma_sim_ms();
+	int low = 0, high = 0;
+	if (g_srcGun > 0) pad_gun_pulse(now, &low, &high);
+	if (g_srcBuffet > low) low = g_srcBuffet;
+	if (g_srcGround > low) low = g_srcGround;
+	if (g_srcHit > low) low = g_srcHit;
+	if (pad_trace() && sim - g_buffetLogAt >= 1000) {
+		g_buffetLogAt = sim;
+		fprintf(stderr, "[pad] buffet t=%u level=%d ground=%d hit=%d\n",
+		        sim, g_srcBuffet, g_srcGround, g_srcHit);
+	}
+	if (low == 0 && high == 0) {
+		if (g_sentLow || g_sentHigh) {
+			SDL_GameControllerRumble(g_pad, 0, 0, 0);
+			fprintf(stderr, "[pad] rumble t=%u low=0 high=0 0ms\n", sim);
+			g_sentLow = g_sentHigh = 0;
+		}
+		return;
+	}
+	const int changed = low != g_sentLow || high != g_sentHigh;
+	const int due = (now - g_sentAt) >= 220;
+	if (!changed && !due) return;
+	SDL_GameControllerRumble(g_pad, (Uint16)low, (Uint16)high, 500);
+	g_sentLow = low;
+	g_sentHigh = high;
+	g_sentAt = now;
 	if (pad_trace())
-		fprintf(stderr, "[pad] rumble %s mag=%d freq=%d %ums\n", why?why:"", m, freq, ms);
+		fprintf(stderr, "[pad] rumble t=%u low=%d high=%d 500ms\n", sim, low, high);
+}
+extern "C" void ma_pad_effect(int mag, int freq, const char* why) {
+	/* Older call. Guns are axis 1, everything else is axis 0. */
+	ma_pad_shake(why && why[0]=='s' && why[6]=='z' ? 1 : 0, mag, freq);
 }
 static int joy_axis_raw(int slot) {   /* -32768..32767, shaped (JOY-CURVES-1); centre when the slot has no source */
 	if (slot<0 || slot>=6) return 0;
@@ -1180,6 +1264,9 @@ extern "C" int ma_input_present(void) {
 	return (g_sdlJoy || g_pad) ? 1 : 0;
 }
 extern "C" int ma_pad_connected(void) {
+	return g_pad ? 1 : 0;
+}
+extern "C" int ma_pad_wants_ff(void) {
 	return g_pad ? 1 : 0;
 }
 
@@ -3966,7 +4053,7 @@ static HRESULT DIDEV_GetDeviceState(IDirectInputDeviceA* This, DWORD cb, LPVOID 
 		for (int i=0;i<4;i++) { js->rgdwPOV[i]=0xFFFFFFFF; }   /* POV centred = -1 */
 		if (g_sdlJoy || g_pad) {
 			vjoy_tick(); SDL_JoystickUpdate(); if (g_pad) SDL_GameControllerUpdate();
-			ac4_throttle_tick(); pad_hotplug_tick();
+			ac4_throttle_tick(); pad_hotplug_tick(); pad_rumble_tick();
 			/* Logitech Extreme 3D Pro: 0=X(roll) 1=Y(pitch) 2=twist(rudder) 3=throttle slider */
 			long ax[6]={0,0,0,0,0,0};
 			for (int i=0;i<g_joyAxes && i<6;i++) ax[i]=(long)joy_axis_raw(i)+32768; /* 0..65535; JOY-DEVICES-1: by slot */
@@ -4096,7 +4183,7 @@ static HRESULT DIDEV_GetDeviceData(IDirectInputDeviceA* This, DWORD, LPDIDEVICEO
 		   idempotent for the absolute/scaled axes + button states it tracks. We only
 		   send on the FIRST drain call of a poll (loop drains until numelts==0). */
 		static int g_joyDrained=0;
-		vjoy_tick(); SDL_JoystickUpdate(); if (g_pad) SDL_GameControllerUpdate(); joy_take_pending(); joy_hotplug_tick(); pad_hotplug_tick(); ac4_throttle_tick();   /* JOY-EVENTS-1, JOY-HOTPLUG-1 */
+		vjoy_tick(); SDL_JoystickUpdate(); if (g_pad) SDL_GameControllerUpdate(); joy_take_pending(); joy_hotplug_tick(); pad_hotplug_tick(); ac4_throttle_tick(); pad_rumble_tick();   /* JOY-EVENTS-1, JOY-HOTPLUG-1 */
 		DWORD want=*inout, got=0;
 		if (!g_joyDrained) {
 			g_autoJoyTick++;   /* advance scripted-deflection phase once per poll */
@@ -4326,6 +4413,7 @@ static HRESULT DIDEV_EnumObjects(IDirectInputDeviceA* This, LPDIENUMDEVICEOBJECT
 		memset(&oi,0,sizeof(oi)); oi.dwSize=sizeof(oi);
 		oi.guidType=*axisGuid[a]; oi.dwOfs=e*4;     /* offsets follow the ENUMERATION order */
 		oi.dwType=DIDFT_ABSAXIS | DIDFT_MAKEINSTANCE(a);   /* instance stays the SDL axis */
+		if (g_pad) oi.dwFlags |= DIDOI_FFACTUATOR;   /* so the game treats the stick as a force device */
 		snprintf(oi.tszName,sizeof(oi.tszName),"Axis %d",e);   /* S57: SController's per-axis combo text ("active joystick : Axis 0 & Axis 1"); was empty -> "… : &" (parity #7) */
 		if (cb(&oi,ref)==DIENUM_STOP) return 0;
 	}
@@ -4348,7 +4436,8 @@ static HRESULT DIDEV_EnumObjects(IDirectInputDeviceA* This, LPDIENUMDEVICEOBJECT
 static HRESULT DIDEV_GetCaps(IDirectInputDeviceA* This, LPDIDEVCAPS c) { if (c) { DWORD sz=c->dwSize; memset(c,0,sz?sz:sizeof(*c)); c->dwSize=sz?sz:sizeof(*c);
 	if (This==&g_diMouse) { c->dwDevType=DIDEVTYPE_MOUSE; c->dwAxes=2; c->dwButtons=3; }
 	if (This==&g_diJoystick) { joy_open_once(); c->dwDevType=DIDEVTYPE_JOYSTICK;
-		c->dwAxes=g_joyAxes>0?g_joyAxes:4; c->dwButtons=g_joyButtons>0?g_joyButtons:12; c->dwPOVs=g_joyHats>0?g_joyHats:1; } } return 0; }
+		c->dwAxes=g_joyAxes>0?g_joyAxes:4; c->dwButtons=g_joyButtons>0?g_joyButtons:12; c->dwPOVs=g_joyHats>0?g_joyHats:1;
+		if (g_pad) c->dwFlags |= DIDC_FORCEFEEDBACK; } } return 0; }
 static ULONG   DIDEV_addref(IDirectInputDeviceA*) { return 1; }
 static ULONG   DIDEV_release(IDirectInputDeviceA*) { return 0; }
 
