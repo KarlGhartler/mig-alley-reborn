@@ -85,6 +85,11 @@ questions about this file may be asked at http://www.simhq.com/
 //#include	<initguid.h>
 
 #include	"sw_force.h"	//standard header, but all the functions are inline
+#if defined(MA_LINUX)
+#include <stdio.h>
+extern "C" int ma_input_present(void);
+extern "C" int ma_pad_connected(void);
+#endif
 
 Analogue	_Analogue;
 BITABLE(Bool);
@@ -270,13 +275,64 @@ Bool	Analogue::Initialise(int HWNDw,int HINSTANCEi)
 	HINSTANCE i=(HINSTANCE)HINSTANCEi;
 	DIdev=Master_3d.g_lpDI;
 //	DirectInputCreate(i,DIRECTINPUT_VERSION,&DIdev,NULL);
-	if (runtimedevices[0].devid.Data1==0)
+	const int noSaved=(runtimedevices[0].devid.Data1==0);
+#if defined(MA_LINUX)
+	ma_input_present();   /* open the pad before the device list is built, and always log it */
+#endif
+	if (noSaved)
 	{
 		SController::BuildEnumerationTables();
 		SController::GetAxisConfig(true);			//fn used on config screen to set defaults
 		SController::SetAxisConfig();
 //##		runtimedevices[0].useff=true;
 	}
+#if defined(MA_LINUX)
+	/* A saved mouse-only list never asks DirectInput for a joystick, so the
+	   pad was never opened. When a game controller is here and nothing has
+	   claimed the flight axes, add one device the Controls screen can edit.
+	   DirectInput enumerates X, Y, Z, Ry, Rz; the value we read is the SDL
+	   slot (0, 1, 3, 4, 2), so throttle is the Z entry and rudder is Rz. */
+	if (ma_pad_connected()) {
+		int n=0, joy=-1, flight=0;
+		for (; n<MAXDEVICES && runtimedevices[n].devid.Data1; n++) {
+			if (!runtimedevices[n].ismouse && runtimedevices[n].devid.Data1!=2)
+				joy=n;
+			for (int a=0;a<RunTimeDevDesc::MAXMAPS;a++) {
+				const int m=runtimedevices[n].axismaps[a];
+				if (m==AU_AILERON || m==AU_ELEVATOR || m==AU_RUDDER || m==AU_THROTTLE)
+					flight=1;
+			}
+		}
+		if (noSaved || !flight) {
+			if (joy<0 && n<MAXDEVICES-1) {
+				RunTimeDevDesc& d=runtimedevices[n];
+				d.devid.Data1=1; d.devid.Data2=0; d.devid.Data3=0;
+				for (int b=0;b<8;b++) d.devid.Data4[b]=0;
+				d.useff=false; d.usedelta=false; d.bigdead=false; d.ismouse=false;
+				d.dev=0; d.dev2=0;
+				for (int a=0;a<RunTimeDevDesc::MAXMAPS;a++) d.prevhatbuts[a]=0;
+				joy=n;
+				runtimedevices[n+1].devid.Data1=0;
+			}
+			if (joy>=0) {
+				RunTimeDevDesc& d=runtimedevices[joy];
+				d.useff=false;
+				d.ismouse=false;
+				for (int a=0;a<RunTimeDevDesc::MAXMAPS;a++) {
+					d.axismaps[a]=(char)AU_UNASSIGNED;
+					d.hatmaps[a]=(char)AU_UNASSIGNED;
+				}
+				d.axismaps[0]=(char)AU_AILERON;
+				d.axismaps[1]=(char)AU_ELEVATOR;
+				d.axismaps[2]=(char)AU_THROTTLE;
+				d.axismaps[4]=(char)AU_RUDDER;
+				fprintf(stderr, "[pad] %s joystick axes for Ace Combat 4 (roll, pitch, throttle, rudder). Controls can still change them.\n",
+				        noSaved ? "default" : "added");
+			}
+		} else
+			fprintf(stderr, "[pad] saved flight axes kept\n");
+	}
+#endif
 	FFdevice=NULL;
 	int gotprimdevs=0;
 	int secdevscount=2;

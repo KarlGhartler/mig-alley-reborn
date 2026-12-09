@@ -9675,6 +9675,30 @@ void	TransObj::WeaponSearch(AirStrucPtr	ac, WeapSearchType	direction, Bool wrap)
 	}
 }
 
+#if defined(MA_LINUX)
+/* First loaded rocket or bomb. Guns and drop tanks stay on their own keys.
+   Circle uses this for one shot, then the selected weapon is put back, so
+   the trigger is still the guns when those were selected. */
+static int ma_ordnance_type(AirStrucPtr ac)
+{
+	if (!ac) return -1;
+	AircraftAnimData* adptr = (AircraftAnimData*)ac->Anim;
+	if (!adptr) return -1;
+	const int cur = ac->weap.weapontype;
+	if (cur > 0 && cur < LT_FUEL && (cur & LT_MASK) != LT_BULLET)
+		return cur;
+	for (int index=0; index<8; index++) {
+		WeapAnimData* weapon = &adptr->weaponlaunchers[index];
+		if (!weapon) continue;
+		const int t = weapon->LauncherType;
+		if (t <= 0 || t >= LT_FUEL) continue;
+		if ((t & LT_MASK) == LT_BULLET) continue;
+		if (!weapon->LoadedStores) continue;
+		return t;
+	}
+	return -1;
+}
+#endif
 //컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴
 //Procedure		ControlKeybWeap
 //Author		Paul.
@@ -9798,7 +9822,23 @@ void TransObj::ControlKeybWeap(AirStrucPtr ac,WorldStuff& world)
 				Save_Data.gamedifficulty |= GD_NOPLAYERVOICE;	//RJS 30Jun99
 		}														//RJS 30Jun99
 
-		if (Key_Tests.KeyPress3d(SHOOT))						//RJS 10Jun97
+#if defined(MA_LINUX)
+		int ma_restoreWeap = -1;
+		if (Key_Tests.KeyPress3d(DROPBOMB)) {
+			const int pick = ma_ordnance_type(ac);
+			if (pick > 0) {
+				ma_restoreWeap = ac->weap.weapontype;
+				ac->weap.weapontype = (UByte)pick;
+				if (getenv("MA_TRACE_PAD"))
+					fprintf(stderr, "[pad] ordnance type %d, trigger stays %d\n", pick, ma_restoreWeap);
+			}
+		}
+#endif
+		if (Key_Tests.KeyPress3d(SHOOT)						//RJS 10Jun97
+#if defined(MA_LINUX)
+			|| ma_restoreWeap >= 0
+#endif
+		)
 		{
 			ac->weap.currentbullet = NULL;							//RJS 03Jun99
 			SLong	timeleft = ac->weap.ShootDelay-frametime;//RJS 10Jun97
@@ -9924,6 +9964,10 @@ void TransObj::ControlKeybWeap(AirStrucPtr ac,WorldStuff& world)
 				}
 			}
 		}
+#if defined(MA_LINUX)
+		if (ma_restoreWeap >= 0)
+			ac->weap.weapontype = (UByte)ma_restoreWeap;
+#endif
 	}
 }
 

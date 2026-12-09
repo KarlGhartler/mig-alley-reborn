@@ -1140,6 +1140,13 @@ static	KeyMapping	ThisKeyMapping[]	=	{
 		KeyAll(GUNRANGEDOWN,		A1_b7)
 		KeyAll(SPEEDBRAKE,		A1_b8)
 		KeyAll(ELEVTRIMNEU,		A1_b9)
+		KeyAll(DROPBOMB,		A1_b10)					/* pad Circle: one rocket or bomb */
+		KeyAll(GOTOMAPKEY,		A1_b11)
+		KeyAll(NEXTWEAPON,		A1_b12)
+		KeyAll(KEY_CONFIGMENU,	A1_b13)
+		KeyAll(GEARUPDOWN,		A1_b14)
+		KeyAll(FLAPSUPDOWN,		A1_b15)
+		KeyAll(ACCELKEY,		A1_b16)
 
 		KeyAll(ROTUP,		A1_hat1N)					//second 8 are reserved for first hat
 		KeyAll(ROTUPRIGHT ,	A1_hat1NE)

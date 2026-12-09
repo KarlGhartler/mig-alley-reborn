@@ -77,15 +77,65 @@ These still work, and they override the current directory:
 | `MA_TRACE_VIEWPORT=1` | Log the 3D viewport and, on the software present, the surface, drawable, and fitted rectangle. |
 | `MA_TRACE_PRESENT=1` | Log the canvas fit actually used: canvas size, fitted rectangle, window, drawable. |
 | `MA_TRACE_UI=1` | Log the menu layout choice and the mouse mapping through that same fit. |
-| `MA_TRACE_LINES=1` | Log 3D lines that are cut at the near plane or still reach the frame edge. |
-| `MA_TRACE_PAD=1` | Log the game controller, its axis map, and each rumble call. |
-| `MA_INPUT` | Path of the pad binding file. Unset reads `ma_input.cfg` from the game directory. Lines: `deadzone=0.12`, `roll=leftx`, `pitch=lefty`, `rudder=rightx`, `throttle=righttrigger`, `brake=lefttrigger`, `button 0=a`. A leading `-` on an axis inverts it. |
+| `MA_TRACE_LINES=1` | Log 3D lines that are cut at the near plane or still reach the frame edge, and a periodic count of those even when the count is zero. |
+| `MA_TRACE_PAD=1` | Log the game controller axes and each rumble call. |
+| `MA_INPUT` | Path of the pad binding file. Unset reads `ma_input.cfg` from the game directory. See the controller section below. |
 | `MA_TRACE_TEXFAIL=1` | One line per interval: texture resolves, draws, creates, and live handle count. |
 | `MA_TRACE_3D=1` | Log display init, the present gate, and whether the back surface was wired. |
 | `MA_TRACE_PROJ=1` | Log the Hor+ frame aspect and tangents. |
 | `MA_TRACE_PACE=1` | Log the sim-tick deadline every 50 ticks. |
 Do not copy `wmig.exe` over `Mig.exe`. The resource loader opens `Mig.exe`
 by that name from the game directory.
+
+## Game controller
+
+Plug the controller in before you start the game. The first launch that has
+no saved joystick writes an Ace Combat 4 layout into the device list. The
+Controls screen still edits those axes, and a later save is left alone.
+Mouse and keyboard are unchanged. The log line is `[pad] controller ... preset=ac4`.
+Rumble is the motors only: the right trigger is yaw, so it is not given a
+resistance effect.
+
+`ma_input.cfg` (or the file named by `MA_INPUT`) selects the layout:
+
+```
+preset=ac4
+deadzone=0.12
+```
+
+`preset=direct` is the older absolute-axis map: left stick roll and pitch,
+right stick yaw, right trigger throttle, left trigger brake. Naming an axis
+(`throttle=righttrigger`, a leading `-` inverts) without a preset line does
+the same. `button 0=a` still picks which physical button hits that slot.
+With no file, the layout is `ac4`.
+
+Ace Combat 4's PS2 Normal type, from the GameFAQs control lists, mapped onto
+the functions MiG Alley already has:
+
+| Ace Combat 4 | MiG Alley |
+|---|---|
+| Left stick | Roll and pitch. Stick forward is nose down. |
+| L1, held | Throttle down. Full travel is about two seconds. At idle, keeping L1 held is the airbrake. |
+| R1, held | Throttle up, same rate. |
+| L2 | Yaw left, proportional, centred when released. |
+| R2 | Yaw right, the same way. |
+| Cross | Fire the selected weapon. Guns repeat while it is held. |
+| Circle | Fire one rocket or bomb without leaving the gun selected. |
+| Triangle | Padlock toggle. |
+| Square, or the touchpad click | Map. |
+| Select / Create | Next weapon. |
+| Options | Pause (the preferences screen). |
+| Right stick | Look around. |
+| R3 | Look behind. |
+| L3 | Reset the view. |
+| D-pad up | Accelerated time. |
+| D-pad down | Cockpit / outside view. |
+| D-pad left | Gear. |
+| D-pad right | Flaps. |
+
+Wheel brakes stay on comma and period. MiG Alley has one trigger for the
+selected weapon, so Cross fires whatever is selected and Circle is the
+extra store release.
 
 ## Build it yourself
 

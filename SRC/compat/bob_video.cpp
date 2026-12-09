@@ -666,6 +666,15 @@ static int g_padDead = 4000;
 static int g_padAxis[6];
 static int g_padInv[6];
 static int g_padBtn[32];
+/* Ace Combat 4 (PS2, Normal): shoulders slew the absolute throttle, L2/R2
+   are momentary yaw, the right stick looks. preset=direct in ma_input.cfg
+   restores absolute trigger axes. */
+static int g_ac4 = 1;
+static int g_ac4Yaw = 1;
+static int g_ac4Thr = 1;
+static int g_thrPos = 0;
+static int g_thrBrake = 0;
+static Uint64 g_thrAt = 0;
 static int pad_trace(void) { static int t=-1; if (t<0) t=getenv("MA_TRACE_PAD")?1:0; return t; }
 static void pad_defaults(void) {
 	for (int i=0;i<6;i++) { g_padAxis[i]=-1; g_padInv[i]=0; }
@@ -699,69 +708,162 @@ static int pad_read_slot(int slot, int* out) {
 	*out = v;
 	return 1;
 }
+static void ac4_buttons(void) {
+	for (int i=0;i<32;i++) g_padBtn[i]=-1;
+	g_padBtn[0]=SDL_CONTROLLER_BUTTON_A;           /* Cross: fire the selected weapon */
+	g_padBtn[1]=SDL_CONTROLLER_BUTTON_LEFTSTICK;   /* L3: reset the view */
+	g_padBtn[2]=SDL_CONTROLLER_BUTTON_Y;           /* Triangle: padlock */
+	g_padBtn[3]=SDL_CONTROLLER_BUTTON_DPAD_DOWN;   /* cockpit / chase */
+	g_padBtn[10]=SDL_CONTROLLER_BUTTON_B;          /* Circle: one rocket or bomb */
+	g_padBtn[11]=SDL_CONTROLLER_BUTTON_X;          /* Square: map */
+	g_padBtn[12]=SDL_CONTROLLER_BUTTON_BACK;       /* Select: next weapon */
+	g_padBtn[13]=SDL_CONTROLLER_BUTTON_START;      /* Options: pause */
+	g_padBtn[14]=SDL_CONTROLLER_BUTTON_DPAD_LEFT;  /* gear */
+	g_padBtn[15]=SDL_CONTROLLER_BUTTON_DPAD_RIGHT; /* flaps */
+	g_padBtn[16]=SDL_CONTROLLER_BUTTON_DPAD_UP;    /* accelerated time */
+}
 static void pad_load_cfg(void) {
 	pad_defaults();
+	g_ac4=1; g_ac4Yaw=1; g_ac4Thr=1;
+	int ov[32]; for (int i=0;i<32;i++) ov[i]=-2;
+	int sawPreset=-1, sawAxis=0, sawRudder=0, sawThrottle=0;
 	const char* path = getenv("MA_INPUT");
 	if (!path || !*path) path = "ma_input.cfg";
-	int fd = open(path, O_RDONLY); if (fd<0) return;
-	static char buf[4096]; ssize_t n = read(fd, buf, sizeof buf - 1); close(fd);
-	if (n<=0) return; buf[n]=0;
-	fprintf(stderr, "[pad] bindings from %s\n", path);
-	for (char* ln=strtok(buf,"\n"); ln; ln=strtok(NULL,"\n")) {
-		char* c=strchr(ln,'#'); if (c) *c=0;
-		while (*ln==' '||*ln=='\t') ln++; if (!*ln) continue;
-		char* eq=strchr(ln,'='); if (!eq) continue;
-		*eq=0; char* v=eq+1; while (*v==' '||*v=='\t') v++;
-		char* e=v+strlen(v); while (e>v && (e[-1]==' '||e[-1]=='\r')) *--e=0;
-		if (!strncasecmp(ln,"deadzone",8)) { double d=atof(v); if (d<0) d=0; if (d>0.5) d=0.5; g_padDead=(int)(d*32767); continue; }
-		int slot=-1;
-		if (!strncasecmp(ln,"roll",4)) slot=0;
-		else if (!strncasecmp(ln,"pitch",5)) slot=1;
-		else if (!strncasecmp(ln,"rudder",6)) slot=2;
-		else if (!strncasecmp(ln,"throttle",8)) slot=3;
-		else if (!strncasecmp(ln,"brake",5)) slot=4;
-		if (slot>=0) {
-			int inv=0; if (*v=='-') { inv=1; v++; }
-			SDL_GameControllerAxis a=SDL_GameControllerGetAxisFromString(v);
-			if (a==SDL_CONTROLLER_AXIS_INVALID) { fprintf(stderr,"[pad] unknown axis '%s'\n", v); continue; }
-			g_padAxis[slot]=(int)a; g_padInv[slot]=inv;
-			fprintf(stderr,"[pad] %s <- %s%s\n", slot==0?"roll":slot==1?"pitch":slot==2?"rudder":slot==3?"throttle":"brake", inv?"-":"", v);
-			continue;
-		}
-		int di=-1;
-		if (sscanf(ln,"button %d",&di)==1 && di>=0 && di<32) {
-			SDL_GameControllerButton b=SDL_GameControllerGetButtonFromString(v);
-			if (b==SDL_CONTROLLER_BUTTON_INVALID) { fprintf(stderr,"[pad] unknown button '%s'\n", v); continue; }
-			g_padBtn[di]=(int)b;
-			fprintf(stderr,"[pad] button %d <- %s\n", di, v);
+	int fd = open(path, O_RDONLY);
+	if (fd>=0) {
+		static char buf[4096]; ssize_t n = read(fd, buf, sizeof buf - 1); close(fd);
+		if (n>0) {
+			buf[n]=0;
+			fprintf(stderr, "[pad] bindings from %s\n", path);
+			for (char* ln=strtok(buf,"\n"); ln; ln=strtok(NULL,"\n")) {
+				char* c=strchr(ln,'#'); if (c) *c=0;
+				while (*ln==' '||*ln=='\t') ln++; if (!*ln) continue;
+				char* eq=strchr(ln,'='); if (!eq) continue;
+				*eq=0; char* v=eq+1; while (*v==' '||*v=='\t') v++;
+				char* e=v+strlen(v); while (e>v && (e[-1]==' '||e[-1]=='\r')) *--e=0;
+				if (!strncasecmp(ln,"preset",6)) {
+					if (!strncasecmp(v,"ac4",3)) sawPreset=1;
+					else if (!strncasecmp(v,"direct",6)) sawPreset=0;
+					else fprintf(stderr,"[pad] unknown preset '%s'\n", v);
+					continue;
+				}
+				if (!strncasecmp(ln,"deadzone",8)) { double d=atof(v); if (d<0) d=0; if (d>0.5) d=0.5; g_padDead=(int)(d*32767); continue; }
+				int slot=-1;
+				if (!strncasecmp(ln,"roll",4)) slot=0;
+				else if (!strncasecmp(ln,"pitch",5)) slot=1;
+				else if (!strncasecmp(ln,"rudder",6)) slot=2;
+				else if (!strncasecmp(ln,"throttle",8)) slot=3;
+				else if (!strncasecmp(ln,"brake",5)) slot=4;
+				if (slot>=0) {
+					int inv=0; if (*v=='-') { inv=1; v++; }
+					SDL_GameControllerAxis a=SDL_GameControllerGetAxisFromString(v);
+					if (a==SDL_CONTROLLER_AXIS_INVALID) { fprintf(stderr,"[pad] unknown axis '%s'\n", v); continue; }
+					g_padAxis[slot]=(int)a; g_padInv[slot]=inv;
+					sawAxis=1; if (slot==2) sawRudder=1; if (slot==3) sawThrottle=1;
+					fprintf(stderr,"[pad] %s <- %s%s\n", slot==0?"roll":slot==1?"pitch":slot==2?"rudder":slot==3?"throttle":"brake", inv?"-":"", v);
+					continue;
+				}
+				int di=-1;
+				if (sscanf(ln,"button %d",&di)==1 && di>=0 && di<32) {
+					SDL_GameControllerButton b=SDL_GameControllerGetButtonFromString(v);
+					if (b==SDL_CONTROLLER_BUTTON_INVALID) { fprintf(stderr,"[pad] unknown button '%s'\n", v); continue; }
+					ov[di]=(int)b;
+					fprintf(stderr,"[pad] button %d <- %s\n", di, v);
+				}
+			}
 		}
 	}
+	if (sawPreset==0 || (sawPreset<0 && sawAxis)) {
+		g_ac4=0; g_ac4Yaw=0; g_ac4Thr=0;
+	} else {
+		g_ac4=1;
+		g_ac4Yaw=!sawRudder;
+		g_ac4Thr=!sawThrottle;
+		ac4_buttons();
+	}
+	for (int i=0;i<32;i++) if (ov[i]!=-2) g_padBtn[i]=ov[i];
+	if (g_ac4)
+		fprintf(stderr, "[pad] preset ac4: left stick roll/pitch, L2/R2 yaw, L1/R1 throttle%s%s\n",
+		        g_ac4Yaw ? "" : " (rudder from file)", g_ac4Thr ? "" : " (throttle from file)");
+	else
+		fprintf(stderr, "[pad] preset direct: roll=leftx pitch=lefty rudder=rightx throttle=righttrigger brake=lefttrigger\n");
+}
+static void ac4_throttle_tick(void) {
+	if (!g_pad || !g_ac4 || !g_ac4Thr) { g_thrBrake=0; return; }
+	const Uint64 now = SDL_GetPerformanceCounter();
+	float dt = g_thrAt ? (float)(now - g_thrAt) / (float)SDL_GetPerformanceFrequency() : 0.f;
+	g_thrAt = now;
+	if (dt < 0.f) dt = 0.f;
+	if (dt > 0.1f) dt = 0.1f;
+	const int up = SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
+	const int dn = SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_LEFTSHOULDER);
+	if (up != dn) {
+		const float step = (65535.f / 2.2f) * dt;
+		if (up) g_thrPos += (int)(step + 0.5f);
+		else g_thrPos -= (int)(step + 0.5f);
+	}
+	if (g_thrPos < 0) g_thrPos = 0;
+	if (g_thrPos > 65535) g_thrPos = 65535;
+	/* Held L1 at idle is the rest of AC4's "keep decelerating": the airbrake. */
+	g_thrBrake = dn && g_thrPos == 0;
+}
+static int ac4_yaw(void) {
+	int l = SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT);
+	int r = SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
+	if (l < 800) l = 0; if (r < 800) r = 0;
+	if (l > 32767) l = 32767; if (r > 32767) r = 32767;
+	int v = r - l;
+	if (v > 32767) v = 32767;
+	if (v < -32768) v = -32768;
+	return v;
+}
+/* Idle is +32767. The game's throttle scale turns a high raw value into 0%
+   and a low one into 100%, so the slewed position is subtracted from idle. */
+static int ac4_throttle_raw(void) { return 32767 - g_thrPos; }
+static DWORD ac4_look_pov(void) {
+	if (SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_RIGHTSTICK))
+		return 18000;   /* R3: look behind, the hat-south binding */
+	const int x = SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_RIGHTX);
+	const int y = SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_RIGHTY);
+	const int dz = g_padDead;
+	const int north = y < -dz, south = y > dz, east = x > dz, west = x < -dz;
+	if (north && east) return 4500;
+	if (east && south) return 13500;
+	if (south && west) return 22500;
+	if (west && north) return 31500;
+	if (north) return 0;
+	if (east) return 9000;
+	if (south) return 18000;
+	if (west) return 27000;
+	return 0xFFFFFFFF;
+}
+static int pad_button_down(int inst) {
+	if (!g_pad || inst<0 || inst>=32) return 0;
+	if (g_ac4 && inst==8 && g_thrBrake) return 1;
+	if (g_ac4 && inst==11 && SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_TOUCHPAD))
+		return 1;
+	const int b = g_padBtn[inst];
+	if (b<0 || b>=SDL_CONTROLLER_BUTTON_MAX) return 0;
+	return SDL_GameControllerGetButton(g_pad, (SDL_GameControllerButton)b) ? 1 : 0;
 }
 extern "C" void ma_pad_effect(int mag, int freq, const char* why) {
 	if (!g_pad) return;
 	int m = mag<0 ? -mag : mag;
 	if (m>65535) m=65535;
-	Uint32 ms = 120;
+	/* R2 is the yaw axis in the Ace Combat 4 layout, so a trigger-resistance
+	   packet would fight the rudder. Gunfire and buffet stay on the motors. */
+	const Uint32 ms = 120;
 	SDL_GameControllerRumble(g_pad, (Uint16)m, (Uint16)m, ms);
-	int trc = -1;
-	if (m > 8000) {
-		/* Best-effort DualSense adaptive trigger: continuous resistance on the
-		   right trigger while a strong effect (gunfire, a hard buffet) is playing.
-		   A pad that ignores the packet still rumbles. */
-		unsigned char pkt[48]; memset(pkt, 0, sizeof pkt);
-		pkt[0] = 0x0C;
-		pkt[10] = 0x01;
-		pkt[11] = 20;
-		pkt[12] = (unsigned char)(m > 50000 ? 220 : m / 250);
-		trc = SDL_GameControllerSendEffect(g_pad, pkt, 47);
-	}
 	if (pad_trace())
-		fprintf(stderr, "[pad] rumble %s mag=%d freq=%d %ums trigger=%d\n", why?why:"", m, freq, ms, trc);
+		fprintf(stderr, "[pad] rumble %s mag=%d freq=%d %ums\n", why?why:"", m, freq, ms);
 }
 static int joy_axis_raw(int slot) {   /* -32768..32767, shaped (JOY-CURVES-1); centre when the slot has no source */
 	if (slot<0 || slot>=6) return 0;
 	int raw = 0;
-	if (pad_read_slot(slot, &raw)) {
+	/* Slot 3 keeps the last slewed throttle after the pad is unplugged. */
+	if (g_ac4 && slot==3 && g_ac4Thr) raw = ac4_throttle_raw();
+	else if (g_pad && g_ac4 && slot==2 && g_ac4Yaw) raw = ac4_yaw();
+	else if (pad_read_slot(slot, &raw)) {
 		/* shaped below, same as a joystick axis */
 	} else {
 		if (slot<0 || slot>=6 || !g_vax[slot].j) return 0;
@@ -1018,8 +1120,7 @@ static void joy_open_once(void) {
 		fprintf(stderr,"[joy] opened '%s' axes=%d buttons=%d hats=%d\n",SDL_JoystickName(g_sdlJoy),g_joyAxes,g_joyButtons,g_joyHats);
 	}
 	if (!g_sdlJoy) fprintf(stderr,"[joy] no joystick found\n");
-	/* Prefer a DualSense, otherwise the first pad SDL recognises. Its mapped
-	   axes replace the raw joystick axes for the flight slots. */
+	/* Prefer a DualSense, otherwise the first pad SDL recognises. */
 	int padPick = -1;
 	for (int i=0; i<SDL_NumJoysticks(); i++) if (SDL_IsGameController(i)) {
 		const char* nm = SDL_GameControllerNameForIndex(i);
@@ -1030,14 +1131,56 @@ static void joy_open_once(void) {
 	if (padPick >= 0) {
 		g_pad = SDL_GameControllerOpen(padPick);
 		if (g_pad) {
-			fprintf(stderr, "[pad] controller '%s' type=%d rumble=%s trigger-rumble=%s deadzone=%d\n",
+			fprintf(stderr, "[pad] controller '%s' type=%d rumble=%s trigger-rumble=%s deadzone=%d preset=%s\n",
 			        SDL_GameControllerName(g_pad), (int)SDL_GameControllerGetType(g_pad),
 			        SDL_GameControllerHasRumble(g_pad) ? "yes" : "no",
-			        SDL_GameControllerHasRumbleTriggers(g_pad) ? "yes" : "no", g_padDead);
-			fprintf(stderr, "[pad] roll=leftx pitch=lefty rudder=rightx throttle=righttrigger brake=lefttrigger (ma_input.cfg rebinds)\n");
+			        SDL_GameControllerHasRumbleTriggers(g_pad) ? "yes" : "no", g_padDead,
+			        g_ac4 ? "ac4" : "direct");
 		} else fprintf(stderr, "[pad] open failed: %s\n", SDL_GetError());
-		if (g_pad && g_joyAxes < 5) g_joyAxes = 5;
-	} else if (pad_trace()) fprintf(stderr, "[pad] no game controller\n");
+	} else fprintf(stderr, "[pad] no game controller\n");
+	if (g_pad) {
+		if (g_joyAxes < 5) g_joyAxes = 5;
+		if (g_ac4) {
+			/* Five axes in DirectInput order X,Y,Z,Ry,Rz so the Ace Combat 4
+			   map (throttle on Z, yaw on Rz) lines up with the slots we fill.
+			   Two hats: hat 2 is the right-stick look. Button 16 is time-accel. */
+			g_joyAxes = 5;
+			if (g_joyHats < 2) g_joyHats = 2;
+			if (g_joyButtons < 17) g_joyButtons = 17;
+		}
+	}
+}
+static void pad_hotplug_tick(void) {
+	if (!g_joyOpened) return;
+	if (g_pad && !SDL_GameControllerGetAttached(g_pad)) {
+		fprintf(stderr, "[pad] controller unplugged\n");
+		SDL_GameControllerClose(g_pad);
+		g_pad = NULL;
+	}
+	if (g_pad) return;
+	static Uint32 last = 0;
+	const Uint32 now = SDL_GetTicks();
+	if (now - last < 1000) return;
+	last = now;
+	int padPick = -1;
+	for (int i=0; i<SDL_NumJoysticks(); i++) if (SDL_IsGameController(i)) {
+		const char* nm = SDL_GameControllerNameForIndex(i);
+		if (!nm) nm = "";
+		if (padPick < 0) padPick = i;
+		if (strcasestr(nm, "DualSense") || strcasestr(nm, "PS5") || strcasestr(nm, "Wireless Controller")) { padPick = i; break; }
+	}
+	if (padPick < 0) return;
+	g_pad = SDL_GameControllerOpen(padPick);
+	if (g_pad)
+		fprintf(stderr, "[pad] controller '%s' connected\n", SDL_GameControllerName(g_pad) ? SDL_GameControllerName(g_pad) : "?");
+	else fprintf(stderr, "[pad] open failed: %s\n", SDL_GetError());
+}
+extern "C" int ma_input_present(void) {
+	joy_open_once();
+	return (g_sdlJoy || g_pad) ? 1 : 0;
+}
+extern "C" int ma_pad_connected(void) {
+	return g_pad ? 1 : 0;
 }
 
 static void kb_push(unsigned dik, int down) {
@@ -3823,6 +3966,7 @@ static HRESULT DIDEV_GetDeviceState(IDirectInputDeviceA* This, DWORD cb, LPVOID 
 		for (int i=0;i<4;i++) { js->rgdwPOV[i]=0xFFFFFFFF; }   /* POV centred = -1 */
 		if (g_sdlJoy || g_pad) {
 			vjoy_tick(); SDL_JoystickUpdate(); if (g_pad) SDL_GameControllerUpdate();
+			ac4_throttle_tick(); pad_hotplug_tick();
 			/* Logitech Extreme 3D Pro: 0=X(roll) 1=Y(pitch) 2=twist(rudder) 3=throttle slider */
 			long ax[6]={0,0,0,0,0,0};
 			for (int i=0;i<g_joyAxes && i<6;i++) ax[i]=(long)joy_axis_raw(i)+32768; /* 0..65535; JOY-DEVICES-1: by slot */
@@ -3832,10 +3976,11 @@ static HRESULT DIDEV_GetDeviceState(IDirectInputDeviceA* This, DWORD cb, LPVOID 
 			js->lZ  = ax[3];   /* throttle slider */
 			js->lRx = ax[4];   /* left trigger, brake */
 			if (g_pad) {
-				for (int b=0;b<32;b++) if (g_padBtn[b]>=0 && g_padBtn[b]<SDL_CONTROLLER_BUTTON_MAX)
-					js->rgbButtons[b]=SDL_GameControllerGetButton(g_pad,(SDL_GameControllerButton)g_padBtn[b])?0x80:0;
-			} else for (int b=0;b<g_joyButtons && b<32;b++) js->rgbButtons[b]= SDL_JoystickGetButton(g_sdlJoy,b)?0x80:0x00;
-			if (g_joyHats>0) {
+				for (int b=0;b<32;b++) js->rgbButtons[b]=pad_button_down(b)?0x80:0;
+			} else for (int b=0;b<g_joyButtons && b<32 && g_sdlJoy;b++) js->rgbButtons[b]= SDL_JoystickGetButton(g_sdlJoy,b)?0x80:0x00;
+			if (g_pad && g_ac4) {
+				js->rgdwPOV[1]=ac4_look_pov();
+			} else if (g_sdlJoy && g_joyHats>0) {
 				Uint8 h=SDL_JoystickGetHat(g_sdlJoy,0); DWORD pov=0xFFFFFFFF;
 				switch(h){ case SDL_HAT_UP:pov=0; break; case SDL_HAT_RIGHTUP:pov=4500; break;
 					case SDL_HAT_RIGHT:pov=9000; break; case SDL_HAT_RIGHTDOWN:pov=13500; break;
@@ -3897,22 +4042,22 @@ static int autojoy_axis_value(int inst, int physical) {
 static DWORD joy_obj_value(DWORD dwType) {
 	int type = dwType & 0xFF;          /* DIDFT_GETTYPE */
 	int inst = (dwType >> 8) & 0xFFFF; /* DIDFT_GETINSTANCE */
-	if (!g_sdlJoy) return 0;
+	if (!g_sdlJoy && !g_pad) return 0;
 	if (type & (DIDFT_ABSAXIS|DIDFT_RELAXIS)) {
 		int phys = (inst < g_joyAxes) ? (joy_axis_raw(inst)+32768) : 32768;   /* JOY-DEVICES-1: slot -> (device, axis) */
 		return (DWORD)autojoy_axis_value(inst, phys); /* 0..65535 (passthrough unless BOB_AUTOJOY) */
 	}
 	if (g_joyNoFocus && !(type & (DIDFT_ABSAXIS|DIDFT_RELAXIS))) return (type & DIDFT_POV) ? 0xFFFFFFFF : 0;   /* JOY-EVENTS-1 */
 	if (type & DIDFT_POV) {
-		if (inst < g_joyHats) { Uint8 h=SDL_JoystickGetHat(g_sdlJoy,inst);
+		if (g_pad && g_ac4) return inst==1 ? ac4_look_pov() : 0xFFFFFFFF;
+		if (g_sdlJoy && inst < g_joyHats) { Uint8 h=SDL_JoystickGetHat(g_sdlJoy,inst);
 			switch(h){ case SDL_HAT_UP:return 0; case SDL_HAT_RIGHTUP:return 4500; case SDL_HAT_RIGHT:return 9000;
 				case SDL_HAT_RIGHTDOWN:return 13500; case SDL_HAT_DOWN:return 18000; case SDL_HAT_LEFTDOWN:return 22500;
 				case SDL_HAT_LEFT:return 27000; case SDL_HAT_LEFTUP:return 31500; default:return 0xFFFFFFFF; } }
 		return 0xFFFFFFFF;
 	}
 	/* button */
-	if (g_pad && inst>=0 && inst<32 && g_padBtn[inst]>=0 && g_padBtn[inst]<SDL_CONTROLLER_BUTTON_MAX)
-		return SDL_GameControllerGetButton(g_pad,(SDL_GameControllerButton)g_padBtn[inst])?0x80:0x00;
+	if (g_pad) return pad_button_down(inst) ? 0x80 : 0x00;
 	if (inst < g_joyButtons && g_sdlJoy) return SDL_JoystickGetButton(g_sdlJoy,inst)?0x80:0x00;
 	return 0;
 }
@@ -3944,14 +4089,14 @@ static HRESULT DIDEV_GetDeviceData(IDirectInputDeviceA* This, DWORD, LPDIDEVICEO
 		*inout=got;
 		return 0;
 	}
-	if (This==&g_diJoystick && g_sdlJoy && g_joyFmt) {
+	if (This==&g_diJoystick && (g_sdlJoy || g_pad) && g_joyFmt) {
 		/* Buffered model: one event per object in the game's data format, carrying the
 		   object's current value at the dwOfs the game assigned. The game only emits
 		   change-driven deltas in real DI; emitting current values each poll is
 		   idempotent for the absolute/scaled axes + button states it tracks. We only
 		   send on the FIRST drain call of a poll (loop drains until numelts==0). */
 		static int g_joyDrained=0;
-		vjoy_tick(); SDL_JoystickUpdate(); if (g_pad) SDL_GameControllerUpdate(); joy_take_pending(); joy_hotplug_tick();   /* JOY-EVENTS-1, JOY-HOTPLUG-1 */
+		vjoy_tick(); SDL_JoystickUpdate(); if (g_pad) SDL_GameControllerUpdate(); joy_take_pending(); joy_hotplug_tick(); pad_hotplug_tick(); ac4_throttle_tick();   /* JOY-EVENTS-1, JOY-HOTPLUG-1 */
 		DWORD want=*inout, got=0;
 		if (!g_joyDrained) {
 			g_autoJoyTick++;   /* advance scripted-deflection phase once per poll */
@@ -4224,11 +4369,12 @@ static HRESULT DI_EnumDevices(IDirectInputA*, DWORD devType, LPDIENUMDEVICESCALL
 	if (!cb) return DI_OK;
 	if (devType==DIDEVTYPE_JOYSTICK || devType==0) {
 		joy_open_once();
-		if (g_sdlJoy) {
+		if (g_sdlJoy || g_pad) {
 			DIDEVICEINSTANCEA di; memset(&di,0,sizeof(di)); di.dwSize=sizeof(di);
 			di.guidInstance=GUID_Joystick; di.guidProduct=GUID_Joystick;
 			di.dwDevType=DIDEVTYPE_JOYSTICK;            /* LOBYTE -> GET_DIDEVICE_TYPE */
-			strncpy(di.tszProductName, SDL_JoystickName(g_sdlJoy)?SDL_JoystickName(g_sdlJoy):"Joystick", sizeof(di.tszProductName)-1);
+			const char* nm = g_pad ? SDL_GameControllerName(g_pad) : (g_sdlJoy ? SDL_JoystickName(g_sdlJoy) : 0);
+			strncpy(di.tszProductName, nm?nm:"Joystick", sizeof(di.tszProductName)-1);
 			cb(&di, ref);                               /* InitJoystickInput */
 		}
 	}
@@ -4276,6 +4422,7 @@ static void init_dinput_once(void) {
 extern "C" HRESULT DirectInputCreateA(HINSTANCE, DWORD, LPDIRECTINPUT* ppDI, IUnknown*)
 {
 	init_dinput_once();
+	joy_open_once();   /* log [joy]/[pad] even when the saved devices are only a mouse */
 	if (ppDI) *ppDI = &g_theDI;
 	return 0;
 }

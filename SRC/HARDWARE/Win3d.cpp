@@ -3897,6 +3897,30 @@ void direct_3d::BeginScene(struct _DirectDraw* lpDirectD)
 //Author		Paul.   
 //Date			Mon 7 Sep 1998
 //------------------------------------------------------------------------------
+#if defined(MA_LINUX)
+static long ma_lnCalls, ma_lnNear, ma_lnRej, ma_lnEdge;
+static int ma_lnTrace(void) {
+	static int on = -1;
+	if (on < 0) on = getenv("MA_TRACE_LINES") ? 1 : 0;
+	return on;
+}
+static void ma_ln_visit(const char* act) {
+	if (!ma_lnTrace()) return;
+	if (ma_lnCalls == 0)
+		fprintf(stderr, "[lines] trace on\n");
+	ma_lnCalls++;
+	if (act && act[0] == 'n') ma_lnNear++;
+	else if (act && act[0] == 'r') ma_lnRej++;
+	if (ma_lnCalls == 1 || (ma_lnCalls % 4000) == 0) {
+		fprintf(stderr, "[lines] summary calls=%ld near-clip=%ld rejected=%ld edge=%ld\n",
+		        ma_lnCalls, ma_lnNear, ma_lnRej, ma_lnEdge);
+		fflush(stderr);
+	}
+}
+static void ma_ln_edge(void) {
+	if (ma_lnTrace()) ma_lnEdge++;
+}
+#endif
 void direct_3d::AddPlainLine(DirectD* pDirectD,LPLINETYPE lpLineType)
 {
 	//if the new line won't fit in the buffer
@@ -4021,6 +4045,7 @@ void direct_3d::AddPlainLine(DirectD* pDirectD,LPLINETYPE lpLineType)
 				        "AddPlainLine", (unsigned)startVert.clipFlags, (unsigned)endVert.clipFlags,
 				        bx0, by0, bz0, bx1, by1, bz1, act);
 		}
+		ma_ln_visit(act);
 		if (act && act[0]=='r') return;
 	}
 #endif
@@ -4059,9 +4084,12 @@ void direct_3d::AddPlainLine(DirectD* pDirectD,LPLINETYPE lpLineType)
 		                  ay <= viewdata.clipTop+1 || ay >= viewdata.clipBot-1 ||
 		                  bx <= viewdata.clipLft+1 || bx >= viewdata.clipRgt-1 ||
 		                  by <= viewdata.clipTop+1 || by >= viewdata.clipBot-1);
-		if (edge && span > 200.0*200.0 && n++ < 24)
-			fprintf(stderr, "[lines] projected (%.0f,%.0f)-(%.0f,%.0f) flags %04x/%04x hits frame edge\n",
-			        ax, ay, bx, by, (unsigned)startVert.clipFlags, (unsigned)endVert.clipFlags);
+		if (edge && span > 200.0*200.0) {
+			ma_ln_edge();
+			if (n++ < 24)
+				fprintf(stderr, "[lines] projected (%.0f,%.0f)-(%.0f,%.0f) flags %04x/%04x hits frame edge\n",
+				        ax, ay, bx, by, (unsigned)startVert.clipFlags, (unsigned)endVert.clipFlags);
+		}
 	}
 #endif
 
