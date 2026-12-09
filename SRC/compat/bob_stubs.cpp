@@ -370,7 +370,63 @@ extern "C" int open_nocase(const char *filepath, int flags, int mode) {
 	return -1;
 }
 
-/* ===== MSVC _findfirst family =========================================== */
+/* ===== MSVC _findfirst family ===========================================
+   On Windows, MinGW's <io.h> does `#define _findfirst _findfirst32` (and the
+   same for next/close). libmingwex readdir() calls _findfirst32. Defining
+   that symbol and implementing it with readdir recurses until the stack
+   overflows (0xc00000fd, the two frames repeating inside wmig.exe). Windows
+   search goes through kernel32 in port/win32/posix_win.cpp. The Linux path
+   below keeps opendir/readdir, which does not call _findfirst32.
+   Other CRT names this file defines: _itoa (uses sprintf, not the CRT _itoa)
+   and the inline _eof/_filelength from io.h (lseek/fstat). fopen_nocase is
+   not named fopen here (FF_NO_FOPEN_REDIRECT). None of those call back into
+   a symbol this file also defines. */
+#if defined(_WIN32)
+#include "../../port/win32/ma_wfind.h"
+extern "C" intptr_t _findfirst(const char *filespec, struct _finddata_t *fileinfo) {
+	if (!filespec || !fileinfo) return -1;
+	MaWFind got;
+	intptr_t h = ma_wfind_first(filespec, &got);
+	if (h == -1) return -1;
+	memset(fileinfo, 0, sizeof *fileinfo);
+	strncpy(fileinfo->name, got.name, sizeof fileinfo->name - 1);
+	fileinfo->attrib = got.attrib;
+	fileinfo->size = got.size;
+	fileinfo->time_create = got.time_create;
+	fileinfo->time_access = got.time_access;
+	fileinfo->time_write = got.time_write;
+	return h;
+}
+extern "C" int _findnext(intptr_t handle, struct _finddata_t *fileinfo) {
+	if (!fileinfo) return -1;
+	MaWFind got;
+	if (ma_wfind_next(handle, &got) != 0) return -1;
+	memset(fileinfo, 0, sizeof *fileinfo);
+	strncpy(fileinfo->name, got.name, sizeof fileinfo->name - 1);
+	fileinfo->attrib = got.attrib;
+	fileinfo->size = got.size;
+	fileinfo->time_create = got.time_create;
+	fileinfo->time_access = got.time_access;
+	fileinfo->time_write = got.time_write;
+	return 0;
+}
+extern "C" int _findclose(intptr_t handle) { return ma_wfind_close(handle); }
+extern "C" void* ma_k32_find_first(const char*, void*, unsigned);
+extern "C" int ma_k32_find_next(void*, void*, unsigned);
+extern "C" int ma_k32_find_close(void*);
+HANDLE FindFirstFileA(LPCSTR lpFileName, LPWIN32_FIND_DATAA lpFindFileData) {
+	if (!lpFileName || !lpFindFileData) return INVALID_HANDLE_VALUE;
+	return (HANDLE)ma_k32_find_first(lpFileName, lpFindFileData, (unsigned)sizeof *lpFindFileData);
+}
+BOOL FindNextFileA(HANDLE hFindFile, LPWIN32_FIND_DATAA lpFindFileData) {
+	if (!hFindFile || hFindFile == INVALID_HANDLE_VALUE || !lpFindFileData) return FALSE;
+	return ma_k32_find_next((void*)hFindFile, lpFindFileData, (unsigned)sizeof *lpFindFileData) ? TRUE : FALSE;
+}
+BOOL FindClose(HANDLE hFindFile) {
+	if (!hFindFile || hFindFile == INVALID_HANDLE_VALUE) return FALSE;
+	return ma_k32_find_close((void*)hFindFile) ? TRUE : FALSE;
+}
+#else
 struct BOB_FIND_CTX { DIR *dir; char dirPath[1024]; char pattern[512]; };
 static void fill_finddata(BOB_FIND_CTX *ctx, const char *name, struct _finddata_t *out) {
 	memset(out, 0, sizeof(*out));
@@ -423,6 +479,7 @@ extern "C" int _findclose(intptr_t handle) {
 	if (handle == -1 || handle == 0) return -1;
 	BOB_FIND_CTX *ctx = (BOB_FIND_CTX *)handle; closedir(ctx->dir); delete ctx; return 0;
 }
+#endif
 extern "C" char *_itoa(int value, char *str, int radix) {
 	if (radix == 16) sprintf(str, "%x", value);
 	else if (radix == 8) sprintf(str, "%o", value);
@@ -497,6 +554,7 @@ BOBGUID(GUID_Download);
 BOBGUID(GUID_Unload);
 #undef BOBGUID
 
+#if !defined(_WIN32)
 /* ===== Win32 FindFirstFile — real opendir/fnmatch enumeration ============
    The game enumerates save games (loadgame, "*.sav"), replays, etc. via
    FindFirstFile/FindNextFile (Fileman.cpp, __MSVC__ branch). This was stubbed
@@ -560,6 +618,7 @@ BOOL FindClose(HANDLE hFindFile) {
 	if (hFindFile == INVALID_HANDLE_VALUE || !hFindFile) return FALSE;
 	BOB_FIND_CTX *ctx = (BOB_FIND_CTX *)hFindFile; if (ctx->dir) closedir(ctx->dir); delete ctx; return TRUE;
 }
+#endif
 
 /* DirectInput keyboard data format (consumed only by the stub DInput path) */
 extern const DIDATAFORMAT c_dfDIKeyboard;

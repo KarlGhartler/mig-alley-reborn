@@ -344,3 +344,124 @@ extern "C" int getifaddrs(void** ifap)
     return 0;
 }
 extern "C" void freeifaddrs(void* ifa) { (void)ifa; }
+
+/* File search via kernel32. This TU is dllimport for FindFirstFileA, so these
+   calls hit kernel32 even when the game image also defines FindFirstFileA. */
+#include "ma_wfind.h"
+
+static void slash_to_backslash(char* s)
+{
+    for (; *s; s++) if (*s == '/') *s = '\\';
+}
+
+static int is_dot_or_dotdot(const char* n)
+{
+    return n[0] == '.' && (n[1] == 0 || (n[1] == '.' && n[2] == 0));
+}
+
+static long filetime_unix(const FILETIME* ft)
+{
+    ULARGE_INTEGER u;
+    u.LowPart = ft->dwLowDateTime;
+    u.HighPart = ft->dwHighDateTime;
+    if (u.QuadPart < 116444736000000000ULL) return 0;
+    return (long)(u.QuadPart / 10000000ULL - 11644473600ULL);
+}
+
+static void fill_ma(struct MaWFind* out, const WIN32_FIND_DATAA* fd)
+{
+    memset(out, 0, sizeof *out);
+    out->attrib = fd->dwFileAttributes;
+    out->time_create = filetime_unix(&fd->ftCreationTime);
+    out->time_access = filetime_unix(&fd->ftLastAccessTime);
+    out->time_write = filetime_unix(&fd->ftLastWriteTime);
+    out->size = fd->nFileSizeLow;
+    strncpy(out->name, fd->cFileName, sizeof out->name - 1);
+}
+
+struct MaWFindHandle { HANDLE h; };
+
+extern "C" intptr_t ma_wfind_first(const char* spec, struct MaWFind* out)
+{
+    if (!spec || !out || !spec[0]) return -1;
+    char buf[1024];
+    size_t i = 0;
+    for (; spec[i] && i + 1 < sizeof buf; i++) buf[i] = spec[i];
+    if (spec[i]) return -1;
+    buf[i] = 0;
+    slash_to_backslash(buf);
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA(buf, &fd);
+    if (h == INVALID_HANDLE_VALUE) return -1;
+    do {
+        if (!is_dot_or_dotdot(fd.cFileName)) {
+            fill_ma(out, &fd);
+            MaWFindHandle* p = (MaWFindHandle*)malloc(sizeof *p);
+            if (!p) { FindClose(h); return -1; }
+            p->h = h;
+            return (intptr_t)p;
+        }
+    } while (FindNextFileA(h, &fd));
+    FindClose(h);
+    return -1;
+}
+
+extern "C" int ma_wfind_next(intptr_t handle, struct MaWFind* out)
+{
+    if (handle == -1 || handle == 0 || !out) return -1;
+    MaWFindHandle* p = (MaWFindHandle*)handle;
+    WIN32_FIND_DATAA fd;
+    while (FindNextFileA(p->h, &fd)) {
+        if (is_dot_or_dotdot(fd.cFileName)) continue;
+        fill_ma(out, &fd);
+        return 0;
+    }
+    return -1;
+}
+
+extern "C" int ma_wfind_close(intptr_t handle)
+{
+    if (handle == -1 || handle == 0) return -1;
+    MaWFindHandle* p = (MaWFindHandle*)handle;
+    BOOL ok = FindClose(p->h);
+    free(p);
+    return ok ? 0 : -1;
+}
+
+extern "C" void* ma_k32_find_first(const char* spec, void* out, unsigned outBytes)
+{
+    if (!spec || !out || !spec[0] || outBytes == 0) return (void*)(intptr_t)-1;
+    char buf[1024];
+    size_t i = 0;
+    for (; spec[i] && i + 1 < sizeof buf; i++) buf[i] = spec[i];
+    if (spec[i]) return (void*)(intptr_t)-1;
+    buf[i] = 0;
+    slash_to_backslash(buf);
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA(buf, &fd);
+    if (h == INVALID_HANDLE_VALUE) return (void*)(intptr_t)-1;
+    while (is_dot_or_dotdot(fd.cFileName)) {
+        if (!FindNextFileA(h, &fd)) { FindClose(h); return (void*)(intptr_t)-1; }
+    }
+    unsigned n = outBytes < sizeof fd ? outBytes : (unsigned)sizeof fd;
+    memcpy(out, &fd, n);
+    return (void*)h;
+}
+
+extern "C" int ma_k32_find_next(void* handle, void* out, unsigned outBytes)
+{
+    if (!handle || handle == (void*)(intptr_t)-1 || !out) return 0;
+    WIN32_FIND_DATAA fd;
+    do {
+        if (!FindNextFileA((HANDLE)handle, &fd)) return 0;
+    } while (is_dot_or_dotdot(fd.cFileName));
+    unsigned n = outBytes < sizeof fd ? outBytes : (unsigned)sizeof fd;
+    memcpy(out, &fd, n);
+    return 1;
+}
+
+extern "C" int ma_k32_find_close(void* handle)
+{
+    if (!handle || handle == (void*)(intptr_t)-1) return 0;
+    return FindClose((HANDLE)handle) ? 1 : 0;
+}

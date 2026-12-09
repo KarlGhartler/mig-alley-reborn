@@ -48,6 +48,18 @@ jobs:
           done
           i686-w64-mingw32-objdump -p build/wmig.exe | awk '/DLL Name/{print $3}'
 
+      - name: File search does not call readdir
+        run: python3 port/win32/check_find_norecurse.py build/wmig.exe
+
+      - name: File-search smoke test
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y wine wine32
+          export WINEDEBUG=-all
+          export WINEPREFIX="$RUNNER_TEMP/wine"
+          wine build/ma_find_smoke.exe
+
       - name: Upload the Windows executable
         uses: actions/upload-artifact@v4
         with:
