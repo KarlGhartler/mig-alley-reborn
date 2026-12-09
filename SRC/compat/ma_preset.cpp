@@ -238,6 +238,7 @@ extern "C" void ma_apply_window_cfg(void)
 	fill_window_key("MA_WINDOW", "window");
 	fill_window_key("MA_WIDTH", "width");
 	fill_window_key("MA_HEIGHT", "height");
+	fill_window_key("MA_RENDERER", "renderer");
 	const char* w = getenv("MA_WINDOW");
 	int borderless = 1;
 	if (w && w[0] && (!strcmp(w, "windowed") || !strcmp(w, "window"))) borderless = 0;

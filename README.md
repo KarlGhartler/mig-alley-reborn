@@ -95,6 +95,12 @@ width=1280
 height=960
 ```
 
+The 3D view uses the hardware renderer. A saved software choice from the
+original game is ignored. `renderer=software` in `ma.cfg`, or
+`MA_RENDERER=software`, is the way back to the software rasterizer.
+`MA_NO_HARDWARE=1` does the same. The front end stays the saved 4:3 mode
+and is centred; the hardware flight surface is the desktop.
+
 `MA_WINDOW`, `MA_WIDTH`, and `MA_HEIGHT` win over the file. `MA_NO_HORPLUS=1`
 keeps the old projection, which locks the horizontal angle and changes
 the vertical one. The window title says Windows. Error logs are

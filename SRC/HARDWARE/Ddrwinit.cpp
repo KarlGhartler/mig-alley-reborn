@@ -92,6 +92,9 @@ questions about this file may be asked at http://www.simhq.com/
 
 //#include "winmove.h"
 #include "gameset.h"
+#include <stdio.h>
+#include <string.h>
+extern "C" int ma_real_window(int* w, int* h);
 
 // Global DirectDraw structures
 // cannot include windows.h in display.h
@@ -742,6 +745,23 @@ Bool Display::InitDirectDraw ()
 	   selected dims; fall back to the desktop mode when unset (fresh prefs). */
 	int selW = (Save_Data.displayW>0) ? (int)Save_Data.displayW : (int)winmode_w;
 	int selH = (Save_Data.displayH>0) ? (int)Save_Data.displayH : (int)winmode_h;
+	/* Hardware flight draws into the real window. The saved display mode is the
+	   front-end canvas (4:3, often 640x480) and must stay that. Selecting it as
+	   the back surface leaves the 3D view on a 640x480 or 800x600 buffer.
+	   Windowed (MA_WINDOW=windowed) keeps the chosen mode. */
+	if (!Save_Data.fSoftware) {
+		const char* wm = getenv("MA_WINDOW");
+		int windowed = wm && (!strcmp(wm, "windowed") || !strcmp(wm, "window"));
+		if (!windowed) {
+			int ww = 0, hh = 0;
+			if (ma_real_window(&ww, &hh)) {
+				fprintf(stderr, "[hw] flight surface %dx%d (desktop; saved display %dx%d stays the front end)\n",
+				        ww, hh, selW, selH);
+				fflush(stderr);
+				selW = ww; selH = hh;
+			}
+		}
+	}
 	if (DD.DDCurrMode==0xffff && !DD.lpDirectDD->isFullScreen())
 		for (int x=0;x<DD.cModes;x++)
 			if (DD.DDModes[x].width==selW &&
@@ -751,6 +771,9 @@ Bool Display::InitDirectDraw ()
 				DD.DDCurrMode=x;
 				break;
 			}
+	if (!Save_Data.fSoftware && DD.DDCurrMode==0xffff)
+		fprintf(stderr, "[hw] flight surface %dx%d was not in the mode list; falling through\n",
+		        selW, selH);
 #endif
 
 	if (DD.DDCurrMode==0xFFFF)

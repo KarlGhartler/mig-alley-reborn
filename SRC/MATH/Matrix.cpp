@@ -1866,6 +1866,7 @@ void matrix::multiply(FPMATRIX_PTR t, FPMATRIX_PTR sip)
 //------------------------------------------------------------------------------
 #include "ma_horplus.h"
 extern "C" void ma_window_rect(int* w, int* h);
+extern "C" int ma_renderer_is_software(void);
 void matrix::SetViewParams(Window* win,ANGLES viewCone,SLong viewRange)
 {
 	//Clip the view cone to min/max
@@ -1887,7 +1888,10 @@ void matrix::SetViewParams(Window* win,ANGLES viewCone,SLong viewRange)
 	double hw;
 	int rw = 0, rh = 0;
 	ma_window_rect(&rw, &rh);
-	if (rw > 16 && rh > 16)
+	/* Software renders into the mode's back surface (often 640x480). Using the
+	   desktop aspect there squeezes that 4:3 image. Hardware draws into the
+	   window, so the window aspect is the one Hor+ should see. */
+	if (!ma_renderer_is_software() && rw > 16 && rh > 16)
 		hw = (double)rh / (double)rw;
 	else if (getenv("MA_NO_ASPECT_FIX"))
 		hw=(double)win->VirtualHeight/(double)(win->VirtualWidth ? win->VirtualWidth : 1);

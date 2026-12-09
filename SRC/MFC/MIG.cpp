@@ -308,6 +308,8 @@ static void ma_map_apply_zoom(CMIGView* v, float newzoom, int cx, int cy) {
    to stash the id; the main idle loop drains it here, on the MAIN thread, so the view/inst
    teardown (which joins the draw thread in ~View3d) is race-free. Mirrors BoB's recipe. */
 extern "C" void ma_set_in3d(int on);
+extern "C" void ma_renderer_choose(int saved_software);
+extern "C" int ma_renderer_is_software(void);
 static volatile int g_maFlightCloseId = -1;   /* pending WM_COMMAND id, -1 = none */
 void ma_capture_flight_close(int id)
 {
@@ -728,7 +730,15 @@ BOOL CMIGApp::InitInstance()
 		   settings.mig a few lines above; DDRWINIT builds Direct3D from it and by flight time it
 		   is far too late to change. MA_TRY_HARDWARE remains as a developer override that forces
 		   hardware on regardless of the saved preference, and MA_NO_HARDWARE forces it off. */
-		if (getenv("MA_TRY_HARDWARE")) Save_Data.fSoftware = false;
+		/* A settings.mig written by the original game (or an earlier port build)
+		   has fSoftware=1. That must not silently keep this port on the 640x480
+		   software rasterizer. Hardware is the default. MA_RENDERER=software
+		   (or renderer=software in ma.cfg) and MA_NO_HARDWARE opt back out. */
+		{
+			int saved = Save_Data.fSoftware ? 1 : 0;
+			ma_renderer_choose(saved);
+			Save_Data.fSoftware = ma_renderer_is_software() ? true : false;
+		}
 		/* COCKPIT-1 S3 (2026-09-18): the gold's gunsight HOOD is never drawn here. The pit's
 		   cockpit3Ddetail and detail_3d preference bits reach the 3-D code almost nowhere by name, but
 		   the shape data itself may gate polygons on detail. Print what this run flies with, and let a

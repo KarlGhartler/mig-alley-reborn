@@ -489,8 +489,10 @@ static void ensure_window(int w, int h)
 #if !defined(_WIN32)
 	ma_install_x_error_handler();
 #endif
-	fprintf(stderr, "[vid] SDL2 window %dx%d + GL context: %s | %s\n",
-		g_scrW, g_scrH, (const char*)glGetString(GL_RENDERER), (const char*)glGetString(GL_VERSION));
+	int _depth = 0;
+	SDL_GL_GetAttribute(SDL_GL_DEPTH_SIZE, &_depth);
+	fprintf(stderr, "[vid] SDL2 window %dx%d + GL context: %s | %s | depth %d\n",
+		g_scrW, g_scrH, (const char*)glGetString(GL_RENDERER), (const char*)glGetString(GL_VERSION), _depth);
 	/* clear once so the window isn't garbage while the rest of init runs */
 	/* S121 (PO-16): text input must be started explicitly for SDL_TEXTINPUT to arrive. */
 	SDL_StartTextInput();
@@ -2022,6 +2024,17 @@ extern "C" void ma_window_rect(int* w, int* h)
 	if (w) *w = ww;
 	if (h) *h = hh;
 }
+/* 1 only when the SDL window exists. ma_window_rect falls back to the logical
+   mode, which is the wrong size to pick a flight surface from. */
+extern "C" int ma_real_window(int* w, int* h)
+{
+	if (!g_win) return 0;
+	int ww = 0, hh = 0;
+	SDL_GetWindowSize(g_win, &ww, &hh);
+	if (w) *w = ww;
+	if (h) *h = hh;
+	return (ww > 16 && hh > 16) ? 1 : 0;
+}
 
 /* Present a locked surface's bits: 8-bit indexed (via g_maPal) or 16-bit 5_6_5. */
 extern "C" void ma_ddraw_present(const void* bits, int w, int h, int bpp) {
@@ -2059,7 +2072,37 @@ extern "C" void ma_ddraw_present(const void* bits, int w, int h, int bpp) {
 	glTexImage2D(GL_TEXTURE_2D, 0, internal, w, h, 0, fmt, type, upload);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-	glViewport(0, 0, g_scrW, g_scrH);
+	/* The surface is the game mode (often 640x480). The drawable is the real
+	   window. A 1:1 viewport at (0,0) lands that frame in GL's bottom-left.
+	   Clear, then fit the surface into the drawable the same way the GDI blit does. */
+	{
+		int _vw = g_scrW, _vh = g_scrH;
+		int _dw = 0, _dh = 0;
+		SDL_GL_GetDrawableSize(g_win, &_dw, &_dh);
+		if (_dw > 0 && _dh > 0) { _vw = _dw; _vh = _dh; }
+		int _ww = _vw, _wh = _vh;
+		SDL_GetWindowSize(g_win, &_ww, &_wh);
+		int _fx, _fy, _fw, _fh;
+		ma_fit_canvas(w, h, _ww > 0 ? _ww : w, _wh > 0 ? _wh : h, &_fx, &_fy, &_fw, &_fh);
+		if (_ww > 0 && _vw > 0) {
+			_fx = _fx * _vw / _ww; _fy = _fy * _vh / _wh;
+			_fw = _fw * _vw / _ww; _fh = _fh * _vh / _wh;
+		}
+		if (getenv("MA_TRACE_VIEWPORT") || getenv("MA_TRACE_PRESENT")) {
+			static int lw=-1, lh=-1, ldw=-1, lfx=-1;
+			if (lw!=w || lh!=h || ldw!=_dw || lfx!=_fx) {
+				lw=w; lh=h; ldw=_dw; lfx=_fx;
+				fprintf(stderr, "[present] software surface %dx%d window %dx%d drawable %dx%d viewport %d,%d %dx%d\n",
+				        w, h, _ww, _wh, _dw, _dh, _fx, _vh - _fy - _fh, _fw, _fh);
+				fflush(stderr);
+			}
+		}
+		glViewport(0, 0, _vw, _vh);
+		glClearColor(0.f, 0.f, 0.f, 1.f);
+		glClear(GL_COLOR_BUFFER_BIT);
+		int _gy = _vh - _fy - _fh; if (_gy < 0) _gy = 0;
+		glViewport(_fx, _gy, _fw > 0 ? _fw : 1, _fh > 0 ? _fh : 1);
+	}
 	glMatrixMode(GL_PROJECTION); glLoadIdentity(); glOrtho(0,1,0,1,-1,1);
 	glMatrixMode(GL_MODELVIEW);  glLoadIdentity();
 	glDisable(GL_DEPTH_TEST); glEnable(GL_TEXTURE_2D);
@@ -2334,7 +2377,18 @@ static HRESULT DD_EnumDisplayModes(IDirectDraw7*, DWORD, LPDDSURFACEDESC2, LPVOI
 	   else a selected mode has no matching DD.DDModes entry and the windowed flight can't apply it. */
 	static const int modes[][2] = {{640,480},{800,600},{1024,768},{1280,960},{1280,1024},{1280,720},{1600,1200},{1920,1080}};
 	static const int bpps[] = {16, 32};
-	for (unsigned m=0; m<sizeof(modes)/sizeof(modes[0]); ++m)
+	/* The desktop size (2560x1080 on the machine this port is aimed at) is not
+	   in the 4:3 list. Hardware flight selects it so the back surface matches
+	   the window; without the mode, DDRWINIT falls through to 640x480. */
+	int extraW = 0, extraH = 0, emitExtra = 0;
+	if (g_win) SDL_GetWindowSize(g_win, &extraW, &extraH);
+	else {
+		SDL_DisplayMode desk; memset(&desk, 0, sizeof desk);
+		if (SDL_GetDesktopDisplayMode(0, &desk) == 0) { extraW = desk.w; extraH = desk.h; }
+	}
+	emitExtra = (extraW > 0 && extraH > 0);
+	for (unsigned m=0; m<sizeof(modes)/sizeof(modes[0]); ++m) {
+		if (modes[m][0]==extraW && modes[m][1]==extraH) emitExtra = 0;
 	for (unsigned b=0; b<2; ++b) {
 		DDSURFACEDESC2 d; memset(&d,0,sizeof(d)); d.dwSize=sizeof(d);
 		d.dwFlags = DDSD_WIDTH|DDSD_HEIGHT|DDSD_PIXELFORMAT|DDSD_PIXELFORMAT;
@@ -2345,6 +2399,18 @@ static HRESULT DD_EnumDisplayModes(IDirectDraw7*, DWORD, LPDDSURFACEDESC2, LPVOI
 		if (bpps[b]==16){ d.ddpfPixelFormat.dwRBitMask=0xF800; d.ddpfPixelFormat.dwGBitMask=0x07E0; d.ddpfPixelFormat.dwBBitMask=0x001F; }
 		else            { d.ddpfPixelFormat.dwRBitMask=0xFF0000; d.ddpfPixelFormat.dwGBitMask=0x00FF00; d.ddpfPixelFormat.dwBBitMask=0x0000FF; }
 		if (cb(&d, ctx) == 0 /*DDENUMRET_CANCEL*/) return DD_OK;
+	}
+	}
+	if (emitExtra) for (unsigned b=0; b<2; ++b) {
+		DDSURFACEDESC2 d; memset(&d,0,sizeof(d)); d.dwSize=sizeof(d);
+		d.dwFlags = DDSD_WIDTH|DDSD_HEIGHT|DDSD_PIXELFORMAT;
+		d.dwWidth=(DWORD)extraW; d.dwHeight=(DWORD)extraH;
+		d.ddpfPixelFormat.dwSize=sizeof(DDPIXELFORMAT);
+		d.ddpfPixelFormat.dwFlags=DDPF_RGB;
+		d.ddpfPixelFormat.dwRGBBitCount=bpps[b];
+		if (bpps[b]==16){ d.ddpfPixelFormat.dwRBitMask=0xF800; d.ddpfPixelFormat.dwGBitMask=0x07E0; d.ddpfPixelFormat.dwBBitMask=0x001F; }
+		else            { d.ddpfPixelFormat.dwRBitMask=0xFF0000; d.ddpfPixelFormat.dwGBitMask=0x00FF00; d.ddpfPixelFormat.dwBBitMask=0x0000FF; }
+		if (cb(&d, ctx) == 0) return DD_OK;
 	}
 	return DD_OK;
 }

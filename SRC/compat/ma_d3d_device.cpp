@@ -11,7 +11,9 @@
 #include "windows.h"
 #include "ddraw.h"
 #include "d3d.h"
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 /* S118 (PO-12 phase 4): does this build offer a hardware driver at all?
  *
@@ -24,6 +26,31 @@
  * MA_NO_HARDWARE=1 withdraws the offer entirely -- the escape hatch if a machine's GL cannot cope,
  * and the switch the software-path gates use to pin their environment.
  */
+static int g_renderer_software = -1;
+extern "C" int ma_hardware_available(void);
+extern "C" void ma_renderer_choose(int saved_software)
+{
+	const char* r = getenv("MA_RENDERER");
+	const char* why = "port default";
+	int soft = 0;
+	if (!ma_hardware_available()) { soft = 1; why = "MA_NO_HARDWARE"; }
+	else if (r && r[0] && (!strcmp(r, "software") || !strcmp(r, "soft"))) {
+		soft = 1; why = "MA_RENDERER=software";
+	} else if (r && r[0] && (!strcmp(r, "hardware") || !strcmp(r, "hw") || !strcmp(r, "gl"))) {
+		soft = 0; why = "MA_RENDERER=hardware";
+	} else if (getenv("MA_TRY_HARDWARE")) {
+		soft = 0; why = "MA_TRY_HARDWARE";
+	} else if (saved_software) {
+		soft = 0; why = "port default; saved software preference ignored";
+	}
+	g_renderer_software = soft;
+	fprintf(stderr, "[hw] renderer: %s (%s)\n", soft ? "software" : "hardware", why);
+	fflush(stderr);
+}
+extern "C" int ma_renderer_is_software(void)
+{
+	return g_renderer_software == 1;
+}
 extern "C" int ma_hardware_available(void)
 {
     static int v = -1;
